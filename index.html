@@ -299,14 +299,6 @@
       <option value="48" data-t="r48"></option>
       <option value="other" data-t="rOther"></option>
     </select></div>
-      <div><label for="dialect" data-t="dialect"></label>
-    <select id="dialect">
-      <option value="" data-t="choose"></option>
-      <option value="pal_urban" data-t="dUrban"></option>
-      <option value="pal_rural" data-t="dRural"></option>
-      <option value="pal_bedouin" data-t="dBedouin"></option>
-      <option value="other_arabic" data-t="dOther"></option>
-    </select></div>
     </div>
     <div class="row">
       <button class="btn" id="toRecord" data-t="start"></button>
@@ -418,7 +410,7 @@ const T = {
     how2: 'خلّي كلامك طبيعي، بالعربي مع المصطلحات الإنجليزية زي ما بتحكيها في الواقع.',
     how4: 'الأحسن تكون بمكان هادي. كل حالة بتاخد من دقيقة لثلاث دقائق، وبتقدر تسجّل أكثر من حالة.',
     privacyTitle: 'الخصوصية',
-    priv1: 'ما تذكر اسم المريض أو رقم ملفه أو أي تفصيل بيعرّف عليه.',
+    priv1: 'ما تذكر اسم المريض أو أي تفصيل بيعرّف عليه.',
     priv2: 'الاسم اختياري، وما بنسألك عن رقمك أو إيميلك.',
     priv3: 'التسجيلات بتنستخدم بس لتدريب وتقييم نماذج المشروع، ومش رح تنشر علناً.',
     priv4: 'المشاركة اختيارية، وبتقدر توقف بأي وقت.',
@@ -427,7 +419,7 @@ const T = {
     infoTitle: 'معلومات بسيطة عنك',
     infoIntro: 'هاي المعلومات بتساعدنا نتأكد إنه التسجيلات متنوعة، وبنستعمل التخصص عشان نعطيك مثال مناسب.',
     name: 'الاسم', optional: '(اختياري)',
-    role: 'شو بتشتغل أو بتدرس؟',
+    role: 'المهنة',
     choose: 'اختر...',
     roleDoctor: 'دكتور / دكتورة', roleMedStudent: 'طالب طب', rolePharmacist: 'صيدلي / صيدلانية',
     rolePharmStudent: 'طالب صيدلة', roleNurse: 'تمريض', roleOther: 'غير ذلك',
@@ -443,9 +435,6 @@ const T = {
     rJerusalem: 'القدس', rRamallah: 'رام الله والبيرة', rNablus: 'نابلس', rHebron: 'الخليل',
     rBethlehem: 'بيت لحم', rJenin: 'جنين', rTulkarm: 'طولكرم', rQalqilya: 'قلقيلية',
     rJericho: 'أريحا', rGaza: 'غزة', r48: 'الداخل', rOther: 'مكان آخر',
-    dialect: 'لهجتك',
-    dUrban: 'فلسطينية - مدنية', dRural: 'فلسطينية - فلاحية', dBedouin: 'فلسطينية - بدوية',
-    dOther: 'لهجة عربية أخرى',
     back: 'رجوع', start: 'ابدأ التسجيل',
     fillAll: 'لو سمحت عبّي كل الحقول المطلوبة.', stop: 'وقّف', skip: 'تخطّي', redo: 'أعد التسجيل', saveNext: 'احفظ والتالي',
     freeTitle: 'سجّل حالة مرّت عليك',
@@ -459,7 +448,7 @@ const T = {
     help4: 'شو عملت: العلاج بالجرعة والمدة، والنصائح، والمتابعة.',
     exampleTitle: 'مثال',
     exampleNote: 'هذا مثال بس عشان تاخد فكرة. ما بدنا تقرأه، سجّل حالتك بكلامك.',
-    freeWarn: 'مهم: ما تذكر اسم المريض أو رقم ملفه أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
+    freeWarn: 'مهم: ما تذكر اسم المريض أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
     recordCase: 'سجّل الحالة',
     finish: 'خلصت',
     saveCase: 'احفظ وأرسل',
@@ -497,7 +486,7 @@ const T = {
     how2: 'Speak naturally, in Arabic with the English terms the way you actually say them.',
     how4: 'A quiet place works best. Each case takes one to three minutes, and you can record more than one.',
     privacyTitle: 'Privacy',
-    priv1: 'Do not mention the patient\'s name, file number or anything that identifies them.',
+    priv1: 'Do not mention the patient\'s name or anything that identifies them.',
     priv2: 'Your name is optional, and we do not ask for your phone number or email.',
     priv3: 'Recordings are used only to train and evaluate the project\'s models and will not be published.',
     priv4: 'Taking part is voluntary, and you can stop at any time.',
@@ -506,7 +495,7 @@ const T = {
     infoTitle: 'A little about you',
     infoIntro: 'This helps us make sure the recordings are diverse, and your specialty is used to show you a suitable example.',
     name: 'Name', optional: '(optional)',
-    role: 'What do you do or study?',
+    role: 'Profession',
     choose: 'Choose...',
     roleDoctor: 'Doctor', roleMedStudent: 'Medical student', rolePharmacist: 'Pharmacist',
     rolePharmStudent: 'Pharmacy student', roleNurse: 'Nursing', roleOther: 'Other',
@@ -523,9 +512,6 @@ const T = {
     rJerusalem: 'Jerusalem', rRamallah: 'Ramallah and Al-Bireh', rNablus: 'Nablus', rHebron: 'Hebron',
     rBethlehem: 'Bethlehem', rJenin: 'Jenin', rTulkarm: 'Tulkarm', rQalqilya: 'Qalqilya',
     rJericho: 'Jericho', rGaza: 'Gaza', r48: 'Inside the Green Line', rOther: 'Somewhere else',
-    dialect: 'Your dialect',
-    dUrban: 'Palestinian - urban', dRural: 'Palestinian - rural', dBedouin: 'Palestinian - Bedouin',
-    dOther: 'Another Arabic dialect',
     back: 'Back', start: 'Start recording',
     fillAll: 'Please fill in all required fields.', stop: 'Stop', skip: 'Skip', redo: 'Record again', saveNext: 'Save and next',
     freeTitle: 'Record a case you have seen',
@@ -539,7 +525,7 @@ const T = {
     help4: 'What you did: treatment with dose and duration, advice and follow-up.',
     exampleTitle: 'Example',
     exampleNote: 'This example is only to give you an idea. Please do not read it; record your own case in your own words.',
-    freeWarn: 'Important: do not mention the patient\'s name, file number or anything that identifies them. If needed, change the age or small details.',
+    freeWarn: 'Important: do not mention the patient\'s name or anything that identifies them. If needed, change the age or small details.',
     recordCase: 'Record the case',
     finish: 'I\'m done',
     saveCase: 'Save and send',
@@ -761,7 +747,7 @@ $('backWelcome').onclick = () => show('sWelcome');
 $('toRecord').onclick = async () => {
   const info = {
     role: $('role').value, specialty: $('specialty').value, gender: $('gender').value,
-    age_group: $('age').value, region: $('region').value, dialect: $('dialect').value
+    age_group: $('age').value, region: $('region').value
   };
   if (Object.values(info).some(v => !v)) { setStatus($('infoStatus'), t('fillAll'), 'err'); return; }
   if (!configured()) { setStatus($('infoStatus'), t('notConfigured'), 'err'); return; }
@@ -772,7 +758,7 @@ $('toRecord').onclick = async () => {
   specialty = info.specialty;
   participantInfo = {
     specialty: info.specialty, role: info.role, gender: info.gender,
-    age_group: info.age_group, region: info.region, dialect: info.dialect
+    age_group: info.age_group, region: info.region
   };
 
   pendingInfo = info;
