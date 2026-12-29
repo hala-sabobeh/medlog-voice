@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Medlog voice collection - Birzeit University graduation project">
+<title>Medlog | Voice Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --ink: #13202b;
+    --ink-2: #3a4a58;
+    --muted: #6b7a88;
+    --line: #dfe4e9;
+    --line-2: #eef1f4;
+    --brand: #0e5a6b;
+    --brand-2: #0b4a58;
+    --brand-soft: #e8f2f4;
+    --rec: #c43a2f;
+    --rec-soft: #fbeceb;
+    --ok: #237049;
+    --ok-soft: #e7f4ec;
+    --warn-ink: #7a4a12;
+    --warn-soft: #fdf5e8;
+    --warn-line: #f0dcb8;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(19,32,43,.04), 0 6px 24px rgba(19,32,43,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+    line-height: 1.65; -webkit-font-smoothing: antialiased;
+  }
+  html[dir="ltr"] body { font-family: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-in { max-width: 720px; margin: 0 auto; padding: 14px 20px;
+               display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--brand);
+          display: grid; place-items: center; flex: none; }
+  .brand-name { font-weight: 700; font-size: 18px; letter-spacing: .2px; line-height: 1.2; }
+  .brand-sub { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+  .lang { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+          padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+  .lang:hover { border-color: var(--brand); color: var(--brand); }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 20px 56px; }
+
+  .steps { display: flex; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .steps li { flex: 1; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .steps li::before { content: ""; display: block; height: 4px; border-radius: 99px;
+                      background: var(--line); margin-bottom: 8px; }
+  .steps li.done::before { background: var(--brand); opacity: .45; }
+  .steps li.active { color: var(--brand); }
+  .steps li.active::before { background: var(--brand); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 28px; box-shadow: var(--shadow); }
+  .eyebrow { font-size: 12.5px; font-weight: 600; color: var(--brand); letter-spacing: .3px; margin-bottom: 6px; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; font-weight: 700; }
+  h2 { font-size: 15px; margin: 22px 0 10px; font-weight: 600; color: var(--ink); }
+  p { margin: 0 0 10px; font-size: 15px; color: var(--ink-2); }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--ink-2); }
+  .list .ic { flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--brand-soft);
+              color: var(--brand); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; margin-top: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .grid2 .full { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .card { padding: 22px 18px; } h1 { font-size: 21px; } }
+  label { display: block; font-weight: 500; font-size: 14px; margin: 16px 0 6px; color: var(--ink); }
+  .opt { font-weight: 400; color: var(--muted); font-size: 13px; }
+  select, input[type=text], textarea {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+    font: inherit; font-size: 15px; background: #fff; color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(14,90,107,.12); }
+  textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+
+  .consent { display: flex; gap: 12px; align-items: flex-start; margin-top: 22px;
+             background: var(--brand-soft); border: 1px solid #d3e6ea; padding: 14px 16px; border-radius: 12px; }
+  .consent input { margin-top: 4px; width: 18px; height: 18px; flex: none; accent-color: var(--brand); }
+  .consent label { margin: 0; font-weight: 500; font-size: 14.5px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+         border: 1px solid transparent; border-radius: 10px; padding: 12px 22px; font: inherit;
+         font-size: 15px; font-weight: 600; cursor: pointer; background: var(--brand); color: #fff;
+         transition: background .15s, border-color .15s, opacity .15s; }
+  .btn:hover { background: var(--brand-2); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost { background: var(--surface); color: var(--ink-2); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--brand); color: var(--brand); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .row .btn { flex: 1 1 140px; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
+  .mode { text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px; cursor: pointer; font: inherit; color: var(--ink);
+          transition: border-color .15s, box-shadow .15s; display: flex; flex-direction: column; gap: 8px; }
+  .mode:hover { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14,90,107,.08); }
+  .mode .mi { width: 40px; height: 40px; border-radius: 10px; background: var(--brand-soft);
+              color: var(--brand); display: grid; place-items: center; margin-bottom: 4px; }
+  .mode strong { font-size: 16px; }
+  .mode span { color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+  .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rec-head strong { font-size: 16px; }
+  .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+           background: var(--line-2); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .progress { height: 6px; background: var(--line-2); border-radius: 99px; overflow: hidden; margin: 14px 0 18px; }
+  .progress > div { height: 100%; background: var(--brand); width: 0; transition: width .3s; }
+  .sentence {
+    font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", sans-serif;
+    direction: rtl; unicode-bidi: plaintext; text-align: right;
+    font-size: 23px; line-height: 1.85; font-weight: 500; color: var(--ink);
+    padding: 22px; border-radius: 12px; background: #fafbfc; border: 1px solid var(--line);
+  }
+  .sentence.example { font-size: 16px; font-weight: 400; line-height: 1.95; color: var(--ink-2); }
+  .tip { text-align: center; margin-top: 12px; }
+  .recorder { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 22px 0 0; }
+  .recbtn { width: 76px; height: 76px; border-radius: 50%; border: 0; cursor: pointer;
+            display: grid; place-items: center; color: #fff; background: var(--rec);
+            box-shadow: 0 0 0 6px var(--rec-soft); transition: transform .1s; }
+  .recbtn:active { transform: scale(.96); }
+  .recbtn:disabled { opacity: .4; cursor: not-allowed; }
+  .recbtn.stop { background: var(--ink); animation: ring 1.4s infinite; }
+  @keyframes ring { 0%,100% { box-shadow: 0 0 0 6px rgba(196,58,47,.22); }
+                    50% { box-shadow: 0 0 0 13px rgba(196,58,47,.08); } }
+  .reclabel { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .timer { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); direction: ltr; min-height: 21px; }
+  .timer.live { color: var(--rec); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rec); display: inline-block;
+         animation: pulse 1s infinite; margin-right: 6px; vertical-align: middle; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  audio { width: 100%; margin-top: 10px; }
+
+  .note { border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 16px; line-height: 1.6; }
+  .note.warn { background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--warn-ink); }
+
+  .btn.help { margin-top: 14px; padding: 9px 16px; font-size: 14px; }
+  .help-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 18px; background: #fcfdfd; }
+  .list.compact { gap: 8px; }
+  .list.compact li { font-size: 14.5px; }
+  details { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; }
+  details .sentence { margin-top: 12px; }
+  details .btn { margin-top: 10px; }
+
+  .status { margin-top: 14px; font-size: 14px; min-height: 21px; text-align: center; }
+  .status.err { color: var(--rec); }
+  .status.ok { color: var(--ok); }
+  .hidden { display: none !important; }
+
+  .done-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-soft); color: var(--ok);
+               display: grid; place-items: center; margin-bottom: 14px; }
+  .stat { display: inline-block; background: var(--line-2); border-radius: 999px; padding: 4px 12px;
+          font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px; }
+
+  footer { text-align: center; margin-top: 28px; font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></div>
+      <div>
+        <div class="brand-name">Medlog</div>
+        <div class="brand-sub" data-t="tagline"></div>
+      </div>
+    </div>
+    <button class="lang" id="langBtn" type="button">English</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <ol class="steps" id="steps">
+    <li data-t="step1"></li>
+    <li data-t="step2"></li>
+    <li data-t="step3"></li>
+    <li data-t="step4"></li>
+  </ol>
+
+  <!-- 1. Welcome and consent -->
+  <section class="card" id="sWelcome">
+    <div class="eyebrow" data-t="eyebrow"></div>
+    <h1 data-t="welcomeTitle"></h1>
+    <p data-t="welcomeIntro"></p>
+
+    <h2 data-t="howTitle"></h2>
+    <ul class="list">
+      <li><span class="ic">1</span><span data-t="how1"></span></li>
+      <li><span class="ic">2</span><span data-t="how2"></span></li>
+      <li><span class="ic">3</span><span data-t="how4"></span></li>
+    </ul>
+
+    <h2 data-t="privacyTitle"></h2>
+    <ul class="list">
+      <li><span class="ic">&#10003;</span><span data-t="priv1"></span></li>
+      <li><span class="ic">&#10003;</span><span data-t="priv2"></span></li>
+      <li><span class="ic">&#10003;</span><span data-t="priv3"></span></li>
+      <li><span class="ic">&#10003;</span><span data-t="priv4"></span></li>
+    </ul>
+
+    <div class="consent">
+      <input type="checkbox" id="consent">
+      <label for="consent" data-t="consentLabel"></label>
+    </div>
+    <div class="row"><button class="btn" id="toInfo" disabled data-t="continue"></button></div>
+  </section>
+
+  <!-- 2. Participant info -->
+  <section class="card hidden" id="sInfo">
+    <h1 data-t="infoTitle"></h1>
+    <p class="muted" data-t="infoIntro"></p>
+    <div class="grid2">
+      <div class="full">
+        <label for="pname"><span data-t="name"></span> <span class="opt" data-t="optional"></span></label>
+        <input type="text" id="pname" maxlength="80" autocomplete="off">
+      </div>
+      <div><label for="role" data-t="role"></label>
+    <select id="role">
+      <option value="" data-t="choose"></option>
+      <option value="doctor" data-t="roleDoctor"></option>
+      <option value="medical_student" data-t="roleMedStudent"></option>
+      <option value="pharmacist" data-t="rolePharmacist"></option>
+      <option value="pharmacy_student" data-t="rolePharmStudent"></option>
+      <option value="nurse" data-t="roleNurse"></option>
+      <option value="other" data-t="roleOther"></option>
+    </select></div>
+      <div><label for="specialty" data-t="specialty"></label>
+    <select id="specialty">
+      <option value="" data-t="choose"></option>
+      <option value="general_family" data-t="spFamily"></option>
+      <option value="internal" data-t="spInternal"></option>
+      <option value="pediatrics" data-t="spPeds"></option>
+      <option value="obgyn" data-t="spObgyn"></option>
+      <option value="surgery" data-t="spSurgery"></option>
+      <option value="orthopedics" data-t="spOrtho"></option>
+      <option value="cardiology" data-t="spCardio"></option>
+      <option value="ent" data-t="spEnt"></option>
+      <option value="dermatology" data-t="spDerm"></option>
+      <option value="ophthalmology" data-t="spOphth"></option>
+      <option value="neurology" data-t="spNeuro"></option>
+      <option value="psychiatry" data-t="spPsych"></option>
+      <option value="emergency" data-t="spEmerg"></option>
+      <option value="dentistry" data-t="spDent"></option>
+      <option value="pharmacy" data-t="spPharm"></option>
+      <option value="nursing" data-t="spNursing"></option>
+      <option value="other" data-t="spOther"></option>
+      <option value="none" data-t="spNone"></option>
+    </select></div>
+      <div><label for="gender" data-t="gender"></label>
+    <select id="gender">
+      <option value="" data-t="choose"></option>
+      <option value="female" data-t="female"></option>
+      <option value="male" data-t="male"></option>
+    </select></div>
+      <div><label for="age" data-t="age"></label>
+    <select id="age">
+      <option value="" data-t="choose"></option>
+      <option value="18-24">18-24</option>
+      <option value="25-34">25-34</option>
+      <option value="35-44">35-44</option>
+      <option value="45-54">45-54</option>
+      <option value="55+">55+</option>
+    </select></div>
+      <div><label for="region" data-t="region"></label>
+    <select id="region">
+      <option value="" data-t="choose"></option>
+      <option value="jerusalem" data-t="rJerusalem"></option>
+      <option value="ramallah" data-t="rRamallah"></option>
+      <option value="nablus" data-t="rNablus"></option>
+      <option value="hebron" data-t="rHebron"></option>
+      <option value="bethlehem" data-t="rBethlehem"></option>
+      <option value="jenin" data-t="rJenin"></option>
+      <option value="tulkarm" data-t="rTulkarm"></option>
+      <option value="qalqilya" data-t="rQalqilya"></option>
+      <option value="jericho" data-t="rJericho"></option>
+      <option value="gaza" data-t="rGaza"></option>
+      <option value="48" data-t="r48"></option>
+      <option value="other" data-t="rOther"></option>
+    </select></div>
+      <div><label for="dialect" data-t="dialect"></label>
+    <select id="dialect">
+      <option value="" data-t="choose"></option>
+      <option value="pal_urban" data-t="dUrban"></option>
+      <option value="pal_rural" data-t="dRural"></option>
+      <option value="pal_bedouin" data-t="dBedouin"></option>
+      <option value="other_arabic" data-t="dOther"></option>
+    </select></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="backWelcome" data-t="back"></button>
+      <button class="btn" id="toRecord" data-t="start"></button>
+    </div>
+    <div class="status" id="infoStatus"></div>
+  </section>
+
+  <!-- 3. Record a case -->
+  <section class="card hidden" id="sFree">
+    <div class="rec-head">
+      <strong data-t="freeTitle"></strong>
+      <span class="count hidden" id="freeCount"></span>
+    </div>
+    <p style="margin-top:10px" data-t="freeIntro"></p>
+
+    <button class="btn ghost help" id="helpBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>
+      <span data-t="helpBtn"></span>
+    </button>
+
+    <div class="help-panel hidden" id="helpPanel">
+      <h2 id="helpTitle"></h2>
+      <p class="muted" data-t="helpHow"></p>
+      <ul class="list compact">
+        <li><span class="ic">1</span><span data-t="help1"></span></li>
+        <li><span class="ic">2</span><span data-t="help2"></span></li>
+        <li><span class="ic">3</span><span data-t="help3"></span></li>
+        <li><span class="ic">4</span><span data-t="help4"></span></li>
+      </ul>
+      <h2 data-t="exampleTitle"></h2>
+      <div class="sentence example" id="exampleText"></div>
+      <p class="muted" style="margin-top:8px" data-t="exampleNote"></p>
+    </div>
+
+    <div class="note warn" data-t="freeWarn"></div>
+    <div class="recorder">
+      <button class="recbtn" id="fRec" type="button" aria-label="record"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="recbtn stop hidden" id="fStop" type="button" aria-label="stop"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+      <span class="reclabel" id="fLabel" data-t="tapRecord"></span>
+      <div class="timer" id="fTimer"></div>
+    </div>
+    <audio id="fPlayer" controls class="hidden"></audio>
+    <div class="row">
+      <button class="btn ghost" id="fFinish" data-t="finish"></button>
+      <button class="btn ghost hidden" id="fRedo" data-t="redo"></button>
+      <button class="btn hidden" id="fSave" data-t="saveCase"></button>
+    </div>
+    <div class="status" id="fStatus"></div>
+  </section>
+
+  <!-- 4. Thanks and comments -->
+  <section class="card hidden" id="sDone">
+    <div class="done-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 data-t="doneTitle"></h1>
+    <p data-t="doneText"></p>
+    <span class="stat" id="doneCount"></span>
+
+    <label for="comment"><span data-t="commentLabel"></span> <span class="opt" data-t="optional"></span></label>
+    <textarea id="comment" maxlength="2000"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="sendComment" data-t="sendComment"></button>
+      <button class="btn" id="moreBtn" data-t="more"></button>
+    </div>
+    <div class="status" id="commentStatus"></div>
+  </section>
+
+  <footer data-t="footer"></footer>
+</div>
+
+<script>
+/* ===== Configuration ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzmJKvqJYEG8D2SJZVR0qXWTpumj9YxlWe5reFDALEM3dGwNw2aA5227VL9IadpiWCEww/exec';
+const FREE_MAX_SECONDS = 180;  // 3 minutes; recordings are split into 30-second segments before training
+const MIN_SECONDS = 1;
+
+/* Example dictations by specialty, shown only when the participant taps "Not sure?".
+   They are fictional and show the style: Palestinian Arabic with English medical terms. */
+const EXAMPLES = {
+  general_family: 'مريضة عمرها 34 سنة، إجت بتشكي من sore throat وحرارة من ثلاث أيام. ما في cough. بالفحص الحرارة 38.4، الـ throat احمر وفي tonsillar exudate. الـ diagnosis هو acute tonsillitis. عطيتها Augmentin 1 g مرتين باليوم لمدة أسبوع، و Panadol 500 mg عند اللزوم. ونصحتها تشرب سوائل كثير. follow up بعد أسبوع إذا ما تحسّنت.',
+  internal: 'مريض عمره 58 سنة، عنده diabetes type 2 و hypertension، إجا للمتابعة. بيحكي إنه السكر مش مضبوط والـ fasting glucose بين 180 و 200. الـ BP اليوم 150 على 95، والـ HbA1c الأخير 8.6. زدت الـ Metformin لـ 1000 mg مرتين باليوم، وبلّشت Amlodipine 5 mg مرة باليوم. طلبت kidney function و lipid profile. follow up بعد شهر.',
+  pediatrics: 'طفل عمره 4 سنين، إجا مع أمه، حرارة من يومين مع سعلة ورشح. الحرارة 38.7، الـ chest clear، والـ ears طبيعية. غالباً viral URTI. عطيته Paracetamol syrup حسب الوزن كل ست ساعات عند اللزوم، ونصحت بسوائل كثير. إذا ضلت الحرارة أكثر من ثلاث أيام أو صار في ضيق نفس، يرجع.',
+  obgyn: 'حامل عمرها 29 سنة، G2 P1، بالأسبوع 24. بتشكي من تعب خفيف، ما في bleeding ولا contractions. الـ BP 110 على 70، والـ fetal heart rate 145. الـ ultrasound طبيعي والنمو مناسب للعمر. الـ hemoglobin 10.2، فعطيتها Ferrous sulfate حبة باليوم ومكملة على Folic acid. طلبت glucose challenge test. الموعد الجاي بعد أربع أسابيع.',
+  surgery: 'مريض عمره 35 سنة، ألم بالبطن بلّش حوالين السرة وانتقل للـ right lower quadrant من يوم، معه nausea وحرارة 38. في tenderness و rebound بالـ RLQ، والـ WBC 14 ألف. الـ ultrasound بيرجّح acute appendicitis. حوّلناه على الطوارئ للـ appendectomy، وبلّشنا IV fluids و Ceftriaxone.',
+  orthopedics: 'مريضة عمرها 45 سنة، ألم بالركبة اليمين من ثلاث شهور، بيزيد مع الدرج، وما في trauma. في crepitus خفيف وما في effusion. الـ X-ray بيبيّن early osteoarthritis. عطيتها Diclofenac gel مرتين باليوم و Paracetamol عند اللزوم، وحوّلتها على physiotherapy. follow up بعد ست أسابيع.',
+  cardiology: 'مريض عمره 62 سنة، بيشكي من chest pain مع المجهود من أسبوعين، وبيروح مع الراحة. عنده history of hypertension وبيدخّن. الـ ECG ما فيه تغييرات حادة، والـ BP 145 على 90. غالباً stable angina. بلّشت Aspirin 100 mg و Atorvastatin 40 mg، وعطيته Nitroglycerin sublingual عند اللزوم. طلبت echo و stress test.',
+  ent: 'طفلة عمرها 7 سنين، وجع بالأذن اليسار من يومين مع حرارة. بالفحص الـ tympanic membrane احمر و bulging. التشخيص acute otitis media. عطيتها Amoxicillin حسب الوزن مرتين باليوم لمدة سبع أيام، و Ibuprofen عند اللزوم. ترجع إذا ما تحسّنت خلال 48 ساعة.',
+  dermatology: 'شاب عمره 19 سنة، حبوب بالوجه من سنة، أغلبها comedones وشوية papules، وما في scarring. التشخيص mild to moderate acne vulgaris. وصفتله Adapalene gel بالليل و Benzoyl peroxide wash الصبح، وشرحتله إنه النتيجة بتبيّن بعد ست لثمان أسابيع. follow up بعد شهرين.',
+  ophthalmology: 'مريض عمره 50 سنة، احمرار بالعين اليمين مع إفرازات من ثلاث أيام، والنظر طبيعي. الـ visual acuity ستة على ستة بالعينين. في conjunctival injection وما في corneal involvement. غالباً bacterial conjunctivitis. عطيته Tobramycin eye drops نقطة كل ست ساعات لمدة أسبوع.',
+  neurology: 'مريضة عمرها 32 سنة، صداع بجهة وحدة من الراس، بيجيها مرتين بالشهر مع nausea و photophobia. الفحص العصبي طبيعي. التشخيص migraine without aura. عطيتها Sumatriptan 50 mg عند بداية النوبة، ونصحتها تكتب headache diary. إذا زادت النوبات بنفكر بـ prophylaxis.',
+  psychiatry: 'مريض عمره 27 سنة، بيحكي إنه مزاجه نازل من شهرين، نومه قليل، وما إله نفس لإشي. ما في suicidal ideation. التشخيص moderate depressive episode. بلّشت Sertraline 50 mg الصبح، وحوّلته على psychotherapy. follow up بعد أسبوعين نشوف الـ side effects.',
+  emergency: 'مريض عمره 40 سنة، إجا بعد حادث سير بسيط، بيشكي من ألم بالرقبة. الـ GCS 15 والـ vital signs stable، وما في neurological deficit. عملنا cervical spine X-ray وطلع طبيعي. التشخيص neck strain. عطيته Ibuprofen 400 mg كل ثمان ساعات و muscle relaxant بالليل. يرجع إذا صار في تنميل أو ضعف.',
+  dentistry: 'مريضة عمرها 30 سنة، وجع بضرس تحت يمين من أسبوع، بيزيد مع البارد والحلو. بالفحص في deep caries بالـ lower right first molar، والـ percussion test سلبي، والـ X-ray ما فيه periapical lesion. عملنا composite filling، وعطيتها Ibuprofen عند اللزوم.',
+  pharmacy: 'إجت مريضة على الصيدلية معها وصفة Azithromycin 500 mg. شرحتلها تاخد حبة باليوم لمدة ثلاث أيام. سألتها إذا عندها allergy أو بتاخد أدوية ثانية، وحكتلي إنها بتاخد antacid، فنبّهتها تبعّد بينهم ساعتين. وحكيتلها إذا صار معها إسهال قوي أو rash ترجع للدكتور.',
+  nursing: 'مريض بالقسم عمره 70 سنة، اليوم الثاني بعد العملية. الـ vital signs stable، الحرارة 37.2، الـ BP 130 على 80، والـ pain score أربعة من عشرة. عطيته Paracetamol 1 g IV حسب الـ order. الجرح نظيف وما في discharge، والـ urine output منيح. شجّعته يمشي، والـ IV cannula بدها تغيير بكرة.'
+};
+const SPECIALTY_FALLBACK = { other: 'general_family', none: 'general_family' };
+
+/* ===== Text in both languages ===== */
+const T = {
+  ar: {
+    tagline: 'جامعة بيرزيت - مشروع تخرج',
+    eyebrow: 'جمع بيانات صوتية',
+    step1: 'الموافقة', step2: 'معلومات عنك', step3: 'التسجيل', step4: 'انتهيت',
+    tapRecord: 'اضغط للتسجيل', tapStop: 'اضغط للإيقاف', recorded: 'اسمع التسجيل قبل ما تحفظ',
+    welcomeTitle: 'ساعدنا نعلّم الكمبيوتر يفهم لغة الدكاترة',
+    welcomeIntro: 'إحنا طلاب هندسة حاسوب في جامعة بيرزيت، وبنشتغل على مشروع تخرج اسمه Medlog. المشروع بيحوّل كلام الدكتور بعد الزيارة لملف طبي مرتّب. عشان نعلّم النظام يفهم اللهجة الفلسطينية مع المصطلحات الطبية بالإنجليزي، بنحتاج تسجيلات لحالات حقيقية بيلخّصها أصحاب الاختصاص بصوتهم وبطريقتهم.',
+    howTitle: 'شو المطلوب منك',
+    how1: 'بتسجّل بصوتك ملخّص حالة مرّت عليك، زي ما بتلخّص الزيارة عادة.',
+    how2: 'خلّي كلامك طبيعي، بالعربي مع المصطلحات الإنجليزية زي ما بتحكيها في الواقع.',
+    how4: 'الأحسن تكون بمكان هادي. كل حالة بتاخد من دقيقة لثلاث دقائق، وبتقدر تسجّل أكثر من حالة.',
+    privacyTitle: 'الخصوصية',
+    priv1: 'ما تذكر اسم المريض أو رقم ملفه أو أي تفصيل بيعرّف عليه.',
+    priv2: 'الاسم اختياري، وما بنسألك عن رقمك أو إيميلك.',
+    priv3: 'التسجيلات بتنستخدم بس لتدريب وتقييم نماذج المشروع، ومش رح تنشر علناً.',
+    priv4: 'المشاركة اختيارية، وبتقدر توقف بأي وقت.',
+    consentLabel: 'قرأت المعلومات فوق، وبوافق إنه تسجيلاتي تنستخدم لأغراض بحثية في هذا المشروع.',
+    continue: 'متابعة',
+    infoTitle: 'معلومات بسيطة عنك',
+    infoIntro: 'هاي المعلومات بتساعدنا نتأكد إنه التسجيلات متنوعة، وبنستعمل التخصص عشان نعطيك مثال مناسب.',
+    name: 'الاسم', optional: '(اختياري)',
+    role: 'شو بتشتغل أو بتدرس؟',
+    choose: 'اختر...',
+    roleDoctor: 'دكتور / دكتورة', roleMedStudent: 'طالب طب', rolePharmacist: 'صيدلي / صيدلانية',
+    rolePharmStudent: 'طالب صيدلة', roleNurse: 'تمريض', roleOther: 'غير ذلك',
+    specialty: 'التخصص',
+    spFamily: 'طب عام / طب أسرة', spInternal: 'باطني', spPeds: 'أطفال', spObgyn: 'نسائية وتوليد',
+    spSurgery: 'جراحة عامة', spOrtho: 'عظام', spCardio: 'قلب', spEnt: 'أنف وأذن وحنجرة',
+    spDerm: 'جلدية', spOphth: 'عيون', spNeuro: 'أعصاب', spPsych: 'نفسية', spEmerg: 'طوارئ',
+    spDent: 'أسنان', spPharm: 'صيدلة', spNursing: 'تمريض', spOther: 'تخصص آخر',
+    spNone: 'لسا طالب / ما في تخصص',
+    gender: 'الجنس', female: 'أنثى', male: 'ذكر',
+    age: 'الفئة العمرية',
+    region: 'من وين أصلاً؟',
+    rJerusalem: 'القدس', rRamallah: 'رام الله والبيرة', rNablus: 'نابلس', rHebron: 'الخليل',
+    rBethlehem: 'بيت لحم', rJenin: 'جنين', rTulkarm: 'طولكرم', rQalqilya: 'قلقيلية',
+    rJericho: 'أريحا', rGaza: 'غزة', r48: 'الداخل', rOther: 'مكان آخر',
+    dialect: 'لهجتك',
+    dUrban: 'فلسطينية - مدنية', dRural: 'فلسطينية - فلاحية', dBedouin: 'فلسطينية - بدوية',
+    dOther: 'لهجة عربية أخرى',
+    back: 'رجوع', start: 'ابدأ التسجيل',
+    fillAll: 'لو سمحت عبّي كل الحقول المطلوبة.', stop: 'وقّف', skip: 'تخطّي', redo: 'أعد التسجيل', saveNext: 'احفظ والتالي',
+    freeTitle: 'سجّل حالة مرّت عليك',
+    freeIntro: 'تذكّر حالة شفتها مؤخراً، ولخّصها بصوتك زي ما بتلخّص الزيارة عادة، بالعربي مع المصطلحات الإنجليزية زي ما بتستعملها.',
+    helpBtn: 'مش فاهم؟',
+    helpTitleFor: 'كيف تلخّص الحالة - ',
+    helpHow: 'رتّب الحالة زي ما بتلخّصها عادة. مثلاً:',
+    help1: 'مين المريض وشو شكواه: العمر والأعراض ومن قديش.',
+    help2: 'شو لقيت: الفحص والعلامات الحيوية أو نتائج الفحوصات.',
+    help3: 'التشخيص أو تقييمك.',
+    help4: 'شو عملت: العلاج بالجرعة والمدة، والنصائح، والمتابعة.',
+    exampleTitle: 'مثال',
+    exampleNote: 'هذا مثال بس عشان تاخد فكرة. ما بدنا تقرأه، سجّل حالتك بكلامك.',
+    freeWarn: 'مهم: ما تذكر اسم المريض أو رقم ملفه أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
+    recordCase: 'سجّل الحالة',
+    finish: 'خلصت',
+    saveCase: 'احفظ الحالة',
+    savedCases: 'حالات محفوظة: ',
+    loading: 'لحظة...',
+    saving: 'عم بنحفظ التسجيل...',
+    saved: 'انحفظ التسجيل. بتقدر تسجّل حالة ثانية أو تضغط "خلصت".',
+    tooShort: 'التسجيل قصير كتير. جرّب مرة ثانية.',
+    autoStop: 'وقف التسجيل تلقائياً لأنه وصل للحد الأقصى.',
+    micDenied: 'ما قدرنا نوصل للمايكروفون. اسمح للمتصفح يستخدمه وجرّب مرة ثانية.',
+    micMissing: 'ما لقينا مايكروفون على هالجهاز.',
+    micUnsupported: 'المتصفح هذا ما بيدعم التسجيل. جرّب Chrome أو Safari محدّث.',
+    netError: 'صار خطأ بالاتصال. جرّب مرة ثانية.',
+    notConfigured: 'الصفحة لسا مش مربوطة بالخادم.',
+    doneTitle: 'شكراً كتير!',
+    doneText: 'تسجيلاتك رح تساعدنا نبني نظام بيفهم الدكاترة الفلسطينيين.',
+    doneCount: 'عدد التسجيلات اللي حفظتها: ',
+    commentLabel: 'عندك أي تعليق أو ملاحظة؟',
+    sendComment: 'أرسل التعليق',
+    commentSent: 'وصلنا تعليقك، شكراً.',
+    commentEmpty: 'اكتب التعليق أول.',
+    more: 'سجّل حالة ثانية',
+    footer: 'مشروع تخرج - هندسة الحاسوب، جامعة بيرزيت',
+    langBtn: 'English'
+  },
+  en: {
+    tagline: 'Birzeit University - Graduation project',
+    eyebrow: 'Voice data collection',
+    step1: 'Consent', step2: 'About you', step3: 'Record', step4: 'Done',
+    tapRecord: 'Tap to record', tapStop: 'Tap to stop', recorded: 'Listen before saving',
+    welcomeTitle: 'Help us teach a computer to understand doctors',
+    welcomeIntro: 'We are Computer Engineering students at Birzeit University working on a graduation project called Medlog. It turns what a doctor says after a visit into an organized medical record. To teach it Palestinian Arabic mixed with English medical terms, we need recordings of real cases summarized by healthcare professionals in their own words.',
+    howTitle: 'What you will do',
+    how1: 'Record a spoken summary of a case you have seen, the way you normally summarize a visit.',
+    how2: 'Speak naturally, in Arabic with the English terms the way you actually say them.',
+    how4: 'A quiet place works best. Each case takes one to three minutes, and you can record more than one.',
+    privacyTitle: 'Privacy',
+    priv1: 'Do not mention the patient\'s name, file number or anything that identifies them.',
+    priv2: 'Your name is optional, and we do not ask for your phone number or email.',
+    priv3: 'Recordings are used only to train and evaluate the project\'s models and will not be published.',
+    priv4: 'Taking part is voluntary, and you can stop at any time.',
+    consentLabel: 'I have read the information above and agree that my recordings may be used for research in this project.',
+    continue: 'Continue',
+    infoTitle: 'A little about you',
+    infoIntro: 'This helps us make sure the recordings are diverse, and your specialty is used to show you a suitable example.',
+    name: 'Name', optional: '(optional)',
+    role: 'What do you do or study?',
+    choose: 'Choose...',
+    roleDoctor: 'Doctor', roleMedStudent: 'Medical student', rolePharmacist: 'Pharmacist',
+    rolePharmStudent: 'Pharmacy student', roleNurse: 'Nursing', roleOther: 'Other',
+    specialty: 'Specialty',
+    spFamily: 'General / family medicine', spInternal: 'Internal medicine', spPeds: 'Pediatrics',
+    spObgyn: 'Obstetrics and gynecology', spSurgery: 'General surgery', spOrtho: 'Orthopedics',
+    spCardio: 'Cardiology', spEnt: 'ENT', spDerm: 'Dermatology', spOphth: 'Ophthalmology',
+    spNeuro: 'Neurology', spPsych: 'Psychiatry', spEmerg: 'Emergency medicine', spDent: 'Dentistry',
+    spPharm: 'Pharmacy', spNursing: 'Nursing', spOther: 'Other specialty',
+    spNone: 'Still a student / no specialty',
+    gender: 'Gender', female: 'Female', male: 'Male',
+    age: 'Age group',
+    region: 'Where are you from?',
+    rJerusalem: 'Jerusalem', rRamallah: 'Ramallah and Al-Bireh', rNablus: 'Nablus', rHebron: 'Hebron',
+    rBethlehem: 'Bethlehem', rJenin: 'Jenin', rTulkarm: 'Tulkarm', rQalqilya: 'Qalqilya',
+    rJericho: 'Jericho', rGaza: 'Gaza', r48: 'Inside the Green Line', rOther: 'Somewhere else',
+    dialect: 'Your dialect',
+    dUrban: 'Palestinian - urban', dRural: 'Palestinian - rural', dBedouin: 'Palestinian - Bedouin',
+    dOther: 'Another Arabic dialect',
+    back: 'Back', start: 'Start recording',
+    fillAll: 'Please fill in all required fields.', stop: 'Stop', skip: 'Skip', redo: 'Record again', saveNext: 'Save and next',
+    freeTitle: 'Record a case you have seen',
+    freeIntro: 'Think of a case you saw recently and summarize it aloud the way you normally summarize a visit, in Arabic with the English terms you usually use.',
+    helpBtn: 'Not sure?',
+    helpTitleFor: 'How to summarize a case - ',
+    helpHow: 'Organize the case the way you normally summarize it. For example:',
+    help1: 'Who the patient is and the complaint: age, symptoms and since when.',
+    help2: 'What you found: examination, vital signs or test results.',
+    help3: 'The diagnosis or your assessment.',
+    help4: 'What you did: treatment with dose and duration, advice and follow-up.',
+    exampleTitle: 'Example',
+    exampleNote: 'This example is only to give you an idea. Please do not read it; record your own case in your own words.',
+    freeWarn: 'Important: do not mention the patient\'s name, file number or anything that identifies them. If needed, change the age or small details.',
+    recordCase: 'Record the case',
+    finish: 'I\'m done',
+    saveCase: 'Save the case',
+    savedCases: 'Saved cases: ',
+    loading: 'One moment...',
+    saving: 'Saving the recording...',
+    saved: 'Recording saved. You can record another case or press "I\'m done".',
+    tooShort: 'The recording is too short. Please try again.',
+    autoStop: 'Recording stopped automatically at the time limit.',
+    micDenied: 'We could not access the microphone. Allow the browser to use it and try again.',
+    micMissing: 'No microphone was found on this device.',
+    micUnsupported: 'This browser cannot record audio. Try an up-to-date Chrome or Safari.',
+    netError: 'A connection error occurred. Please try again.',
+    notConfigured: 'This page is not connected to the server yet.',
+    doneTitle: 'Thank you!',
+    doneText: 'Your recordings will help us build a system that understands Palestinian doctors.',
+    doneCount: 'Recordings you saved: ',
+    commentLabel: 'Any comments or feedback?',
+    sendComment: 'Send comment',
+    commentSent: 'We received your comment, thank you.',
+    commentEmpty: 'Please write a comment first.',
+    more: 'Record another case',
+    footer: 'Graduation project - Computer Engineering, Birzeit University',
+    langBtn: 'العربية'
+  }
+};
+
+/* ===== State ===== */
+let lang = 'ar';
+let participantId = null;
+let savedCount = 0;
+let freeSaved = 0;
+let specialty = '';
+let participantInfo = {};
+let helpViewed = false;
+
+const $ = (id) => document.getElementById(id);
+const t = (key) => T[lang][key] || key;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $('langBtn').textContent = t('langBtn');
+  $('doneCount').textContent = t('doneCount') + savedCount;
+  $('freeCount').textContent = t('savedCases') + freeSaved;
+  $('freeCount').classList.toggle('hidden', !freeSaved);
+  renderHelp();
+}
+
+$('langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; applyLang(); };
+
+function show(id) {
+  ['sWelcome', 'sInfo', 'sFree', 'sDone']
+    .forEach(s => $(s).classList.toggle('hidden', s !== id));
+  const step = { sWelcome: 0, sInfo: 1, sFree: 2, sDone: 3 }[id];
+  [...$('steps').children].forEach((li, i) => {
+    li.classList.toggle('active', i === step);
+    li.classList.toggle('done', i < step);
+  });
+  window.scrollTo(0, 0);
+}
+
+function setStatus(el, msg, kind) {
+  el.textContent = msg || '';
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+/* ===== Server ===== */
+const configured = () => API_URL.startsWith('https://script.google.com/');
+
+async function apiPost(body) {
+  // text/plain avoids a CORS preflight, which Apps Script does not answer
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function toBase64(b) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(',')[1]);
+    fr.onerror = reject;
+    fr.readAsDataURL(b);
+  });
+}
+
+async function uploadRecording(rec, extra) {
+  const b64 = await toBase64(rec.blob);
+  const r = await apiPost(Object.assign({
+    action: 'recording',
+    participant_id: participantId,
+    mime_type: rec.mimeType,
+    duration_sec: rec.duration,
+    audio_base64: b64
+  }, extra));
+  if (!r.ok) throw new Error(r.error);
+  savedCount++;
+}
+
+/* ===== Recorder (shared by both modes) ===== */
+function pickMime() {
+  const opts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  for (const m of opts) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+
+function makeRecorder(p) {
+  // p: prefix of element ids ('r' or 'f'), maxSec, lockBtn (button disabled while recording)
+  const el = (n) => $(p.prefix + n);
+  const st = { blob: null, mimeType: '', duration: 0 };
+  let recorder = null, stream = null, chunks = [], startTime = 0, tick = null;
+
+  function reset() {
+    st.blob = null; st.duration = 0; chunks = [];
+    const pl = el('Player');
+    if (pl.src) URL.revokeObjectURL(pl.src);
+    pl.removeAttribute('src'); pl.classList.add('hidden');
+    el('Rec').classList.remove('hidden'); el('Rec').disabled = false;
+    el('Stop').classList.add('hidden');
+    el('Redo').classList.add('hidden');
+    el('Save').classList.add('hidden');
+    $(p.lockBtn).disabled = false;
+    el('Timer').textContent = ''; el('Timer').className = 'timer';
+    setLabel('tapRecord');
+  }
+
+  function setLabel(k) { el('Label').dataset.t = k; el('Label').textContent = t(k); }
+
+  function stop() {
+    clearInterval(tick);
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (stream) stream.getTracks().forEach(tr => tr.stop());
+  }
+
+  el('Rec').onclick = async () => {
+    setStatus(el('Status'), '');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+      });
+    } catch (e) {
+      setStatus(el('Status'), e && e.name === 'NotFoundError' ? t('micMissing') : t('micDenied'), 'err');
+      return;
+    }
+    const m = pickMime();
+    recorder = m ? new MediaRecorder(stream, { mimeType: m }) : new MediaRecorder(stream);
+    st.mimeType = recorder.mimeType || m || 'audio/webm';
+    chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = onStop;
+    recorder.start();
+    startTime = Date.now();
+
+    el('Rec').classList.add('hidden');
+    el('Stop').classList.remove('hidden');
+    $(p.lockBtn).disabled = true;
+    el('Timer').className = 'timer live';
+    setLabel('tapStop');
+    tick = setInterval(() => {
+      const s = (Date.now() - startTime) / 1000;
+      el('Timer').textContent = '';
+      const dot = document.createElement('span'); dot.className = 'dot';
+      el('Timer').append(dot, ' ' + fmt(s) + ' / ' + fmt(p.maxSec));
+      if (s >= p.maxSec) { stop(); setStatus(el('Status'), t('autoStop')); }
+    }, 100);
+  };
+
+  el('Stop').onclick = stop;
+  el('Redo').onclick = () => { reset(); setStatus(el('Status'), ''); };
+
+  function onStop() {
+    st.duration = (Date.now() - startTime) / 1000;
+    el('Stop').classList.add('hidden');
+    el('Rec').classList.remove('hidden');
+    el('Timer').className = 'timer';
+    el('Timer').textContent = fmt(st.duration);
+    $(p.lockBtn).disabled = false;
+    if (st.duration < MIN_SECONDS || !chunks.length) {
+      setStatus(el('Status'), t('tooShort'), 'err');
+      reset();
+      return;
+    }
+    st.blob = new Blob(chunks, { type: st.mimeType });
+    el('Rec').classList.add('hidden');
+    setLabel('recorded');
+    const pl = el('Player');
+    pl.src = URL.createObjectURL(st.blob);
+    pl.classList.remove('hidden');
+    el('Redo').classList.remove('hidden');
+    el('Save').classList.remove('hidden');
+  }
+
+  function busy(on) {
+    el('Save').disabled = on; el('Redo').disabled = on; $(p.lockBtn).disabled = on;
+  }
+
+  return { st, reset, busy };
+}
+
+function fmt(sec) {
+  const s = Math.floor(sec);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+const freeRec = makeRecorder({ prefix: 'f', maxSec: FREE_MAX_SECONDS, lockBtn: 'fFinish' });
+
+/* ===== Step 1: consent ===== */
+$('consent').onchange = () => { $('toInfo').disabled = !$('consent').checked; };
+$('toInfo').onclick = () => show('sInfo');
+$('backWelcome').onclick = () => show('sWelcome');
+
+/* ===== Step 2: info ===== */
+$('toRecord').onclick = async () => {
+  const info = {
+    role: $('role').value, specialty: $('specialty').value, gender: $('gender').value,
+    age_group: $('age').value, region: $('region').value, dialect: $('dialect').value
+  };
+  if (Object.values(info).some(v => !v)) { setStatus($('infoStatus'), t('fillAll'), 'err'); return; }
+  if (!configured()) { setStatus($('infoStatus'), t('notConfigured'), 'err'); return; }
+  if (!window.MediaRecorder || !navigator.mediaDevices) {
+    setStatus($('infoStatus'), t('micUnsupported'), 'err'); return;
+  }
+  info.name = $('pname').value.trim();
+  specialty = info.specialty;
+  participantInfo = {
+    specialty: info.specialty, role: info.role, gender: info.gender,
+    age_group: info.age_group, region: info.region, dialect: info.dialect
+  };
+
+  $('toRecord').disabled = true;
+  setStatus($('infoStatus'), t('loading'));
+  try {
+    const p = await apiPost(Object.assign({ action: 'participant', consent: true, ui_language: lang }, info));
+    if (!p.ok) throw new Error(p.error);
+    participantId = p.participant_id;
+    setStatus($('infoStatus'), '');
+    openRecorder();
+  } catch (e) {
+    setStatus($('infoStatus'), t('netError'), 'err');
+  } finally {
+    $('toRecord').disabled = false;
+  }
+};
+
+/* ===== Step 3: record a case ===== */
+function openRecorder() {
+  $('helpPanel').classList.add('hidden');
+  helpViewed = false;
+  renderHelp();
+  freeRec.reset();
+  setStatus($('fStatus'), '');
+  show('sFree');
+}
+
+function exampleKey() {
+  return EXAMPLES[specialty] ? specialty : (SPECIALTY_FALLBACK[specialty] || 'general_family');
+}
+
+function renderHelp() {
+  const opt = $('specialty').querySelector('option[value="' + exampleKey() + '"]');
+  $('helpTitle').textContent = t('helpTitleFor') + (opt ? opt.textContent : '');
+  $('exampleText').textContent = EXAMPLES[exampleKey()];
+}
+
+$('helpBtn').onclick = () => {
+  const panel = $('helpPanel');
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) { helpViewed = true; renderHelp(); }
+};
+
+$('fSave').onclick = async () => {
+  if (!freeRec.st.blob) return;
+  freeRec.busy(true);
+  setStatus($('fStatus'), t('saving'));
+  try {
+    await uploadRecording(freeRec.st, Object.assign({}, participantInfo, {
+      mode: 'free',
+      scenario_id: helpViewed ? 'EX-' + exampleKey() : ''
+    }));
+    freeSaved++;
+    $('freeCount').textContent = t('savedCases') + freeSaved;
+    $('freeCount').classList.remove('hidden');
+    freeRec.reset();
+    setStatus($('fStatus'), t('saved'), 'ok');
+  } catch (e) {
+    setStatus($('fStatus'), t('netError'), 'err');
+  } finally {
+    freeRec.busy(false);
+  }
+};
+
+$('fFinish').onclick = finish;
+
+/* ===== Step 4: thanks and comments ===== */
+function finish() {
+  $('doneCount').textContent = t('doneCount') + savedCount;
+  setStatus($('commentStatus'), '');
+  show('sDone');
+}
+
+$('sendComment').onclick = async () => {
+  const text = $('comment').value.trim();
+  if (!text) { setStatus($('commentStatus'), t('commentEmpty'), 'err'); return; }
+  $('sendComment').disabled = true;
+  try {
+    const r = await apiPost({ action: 'feedback', participant_id: participantId, comment: text });
+    if (!r.ok) throw new Error(r.error);
+    $('comment').value = '';
+    setStatus($('commentStatus'), t('commentSent'), 'ok');
+  } catch (e) {
+    setStatus($('commentStatus'), t('netError'), 'err');
+  } finally {
+    $('sendComment').disabled = false;
+  }
+};
+
+$('moreBtn').onclick = openRecorder;
+
+applyLang();
+show('sWelcome');
+</script>
+</body>
+</html>
