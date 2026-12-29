@@ -779,12 +779,16 @@ async function ensureParticipant() {
 }
 
 /* ===== Step 3: record a case ===== */
-function openRecorder() {
-  $('helpPanel').classList.add('hidden');
-  helpViewed = false;
+// fresh = true clears the page for a new case. Coming back from the questions
+// keeps an unsaved recording, so nothing is lost by pressing Back.
+function openRecorder(fresh) {
+  if (fresh === true || !freeRec.st.blob) {
+    $('helpPanel').classList.add('hidden');
+    helpViewed = false;
+    freeRec.reset();
+    setStatus($('fStatus'), '');
+  }
   renderHelp();
-  freeRec.reset();
-  setStatus($('fStatus'), '');
   show('sFree');
 }
 
@@ -826,7 +830,7 @@ $('fSave').onclick = async () => {
   }
 };
 
-$('backInfo').onclick = () => { freeRec.stop(); freeRec.reset(); show('sInfo'); };
+$('backInfo').onclick = () => { freeRec.stop(); show('sInfo'); };
 
 /* ===== Step 4: thanks and comments ===== */
 function finish() {
@@ -851,7 +855,7 @@ $('sendComment').onclick = async () => {
   }
 };
 
-$('moreBtn').onclick = openRecorder;
+$('moreBtn').onclick = () => openRecorder(true);
 
 applyLang();
 show('sWelcome');
