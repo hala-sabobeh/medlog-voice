@@ -1090,7 +1090,7 @@ $('toRecord').onclick = async () => {
 async function ensureParticipant() {
   const key = JSON.stringify(pendingInfo);
   if (participantId && key === registeredKey) return;
-  const p = await apiPost(Object.assign({ action: 'participant', consent: true, ui_language: lang }, pendingInfo));
+  const p = await apiPost(Object.assign({ action: 'participant', consent: true }, pendingInfo));
   if (!p.ok) throw new Error(p.error);
   participantId = p.participant_id;
   registeredKey = key;
