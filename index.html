@@ -371,7 +371,7 @@
 <script>
 /* ===== Configuration ===== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzmJKvqJYEG8D2SJZVR0qXWTpumj9YxlWe5reFDALEM3dGwNw2aA5227VL9IadpiWCEww/exec';
-const FREE_MAX_SECONDS = 180;  // 3 minutes; recordings are split into 30-second segments before training
+const FREE_MAX_SECONDS = 360;  // 6 minutes; the text suggests 1-3 minutes, longer is allowed
 const MIN_SECONDS = 1;
 
 /* Example dictations by specialty, shown only when the participant taps "Not sure?".
@@ -408,7 +408,7 @@ const T = {
     howTitle: 'شو المطلوب منك',
     how1: 'بتسجّل بصوتك ملخّص حالة مرّت عليك، زي ما بتلخّص الزيارة عادة.',
     how2: 'خلّي كلامك طبيعي، بالعربي مع المصطلحات الإنجليزية زي ما بتحكيها في الواقع.',
-    how4: 'الأحسن تكون بمكان هادي. كل حالة بتاخد من دقيقة لثلاث دقائق، وبتقدر تسجّل أكثر من حالة.',
+    how4: 'الأحسن تكون بمكان هادي. كل حالة بتاخد من 30 ثانية لثلاث دقائق، وبتقدر تسجّل أكثر من حالة.',
     privacyTitle: 'الخصوصية',
     priv1: 'ما تذكر اسم المريض أو أي تفصيل بيعرّف عليه.',
     priv2: 'الاسم اختياري، وما بنسألك عن رقمك أو إيميلك.',
@@ -447,7 +447,7 @@ const T = {
     help3: 'التشخيص أو تقييمك.',
     help4: 'شو عملت: العلاج بالجرعة والمدة، والنصائح، والمتابعة.',
     exampleTitle: 'مثال',
-    exampleNote: 'هذا مثال بس عشان تاخد فكرة. ما بدنا تقرأه، سجّل حالتك بكلامك.',
+    exampleNote: 'هذا المثال للتوضيح فقط. الأفضل أن تسجّل حالة مرّت عليك بكلامك، وإذا رغبت بقراءة هذا المثال، يرجى قراءته بلهجتك العامية وليس بالفصحى.',
     freeWarn: 'مهم: ما تذكر اسم المريض أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
     recordCase: 'سجّل الحالة',
     finish: 'خلصت',
@@ -484,7 +484,7 @@ const T = {
     howTitle: 'What you will do',
     how1: 'Record a spoken summary of a case you have seen, the way you normally summarize a visit.',
     how2: 'Speak naturally, in Arabic with the English terms the way you actually say them.',
-    how4: 'A quiet place works best. Each case takes one to three minutes, and you can record more than one.',
+    how4: 'A quiet place works best. Each case takes 30 seconds to three minutes, and you can record more than one.',
     privacyTitle: 'Privacy',
     priv1: 'Do not mention the patient\'s name or anything that identifies them.',
     priv2: 'Your name is optional, and we do not ask for your phone number or email.',
@@ -524,7 +524,7 @@ const T = {
     help3: 'The diagnosis or your assessment.',
     help4: 'What you did: treatment with dose and duration, advice and follow-up.',
     exampleTitle: 'Example',
-    exampleNote: 'This example is only to give you an idea. Please do not read it; record your own case in your own words.',
+    exampleNote: 'This example is for guidance only. It is best to record a case you have seen in your own words. If you would like to read this example, please read it in your everyday spoken dialect, not in Modern Standard Arabic.',
     freeWarn: 'Important: do not mention the patient\'s name or anything that identifies them. If needed, change the age or small details.',
     recordCase: 'Record the case',
     finish: 'I\'m done',
@@ -694,7 +694,7 @@ function makeRecorder(p) {
       const s = (Date.now() - startTime) / 1000;
       el('Timer').textContent = '';
       const dot = document.createElement('span'); dot.className = 'dot';
-      el('Timer').append(dot, ' ' + fmt(s) + ' / ' + fmt(p.maxSec));
+      el('Timer').append(dot, ' ' + fmt(s));
       if (s >= p.maxSec) { stop(); setStatus(el('Status'), t('autoStop')); }
     }, 100);
   };
