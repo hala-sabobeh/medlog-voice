@@ -157,6 +157,8 @@
   .btn.help { margin-top: 14px; padding: 9px 16px; font-size: 14px; }
   .help-panel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 18px; background: #fcfdfd; }
   .list.compact { gap: 8px; }
+  .ex-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .ex-row .btn { padding: 8px 14px; font-size: 14px; }
   .list.compact li { font-size: 14.5px; }
   details { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fff; }
   summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; }
@@ -331,6 +333,10 @@
       </ul>
       <h2 data-t="exampleTitle"></h2>
       <div class="sentence example" id="exampleText"></div>
+      <div class="ex-row">
+        <button class="btn ghost" id="exNext" type="button" data-t="exNext"></button>
+        <span class="count" id="exCount"></span>
+      </div>
       <p class="muted" style="margin-top:8px" data-t="exampleNote"></p>
     </div>
 
@@ -374,27 +380,335 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzmJKvqJYEG8D2SJZVR0qXW
 const FREE_MAX_SECONDS = 360;  // 6 minutes; the text suggests 1-3 minutes, longer is allowed
 const MIN_SECONDS = 1;
 
-/* Example dictations by specialty, shown only when the participant taps "Not sure?".
-   They are fictional and show the style: Palestinian Arabic with English medical terms. */
+/* Example dictations by specialty (fictional), in Palestinian Arabic with English medical terms.
+   Shown only when the participant taps "Not sure?". */
 const EXAMPLES = {
-  general_family: 'مريضة عمرها 34 سنة، إجت بتشكي من sore throat وحرارة من ثلاث أيام. ما في cough. بالفحص الحرارة 38.4، الـ throat احمر وفي tonsillar exudate. الـ diagnosis هو acute tonsillitis. عطيتها Augmentin 1 g مرتين باليوم لمدة أسبوع، و Panadol 500 mg عند اللزوم. ونصحتها تشرب سوائل كثير. follow up بعد أسبوع إذا ما تحسّنت.',
-  internal: 'مريض عمره 58 سنة، عنده diabetes type 2 و hypertension، إجا للمتابعة. بيحكي إنه السكر مش مضبوط والـ fasting glucose بين 180 و 200. الـ BP اليوم 150 على 95، والـ HbA1c الأخير 8.6. زدت الـ Metformin لـ 1000 mg مرتين باليوم، وبلّشت Amlodipine 5 mg مرة باليوم. طلبت kidney function و lipid profile. follow up بعد شهر.',
-  pediatrics: 'طفل عمره 4 سنين، إجا مع أمه، حرارة من يومين مع سعلة ورشح. الحرارة 38.7، الـ chest clear، والـ ears طبيعية. غالباً viral URTI. عطيته Paracetamol syrup حسب الوزن كل ست ساعات عند اللزوم، ونصحت بسوائل كثير. إذا ضلت الحرارة أكثر من ثلاث أيام أو صار في ضيق نفس، يرجع.',
-  obgyn: 'حامل عمرها 29 سنة، G2 P1، بالأسبوع 24. بتشكي من تعب خفيف، ما في bleeding ولا contractions. الـ BP 110 على 70، والـ fetal heart rate 145. الـ ultrasound طبيعي والنمو مناسب للعمر. الـ hemoglobin 10.2، فعطيتها Ferrous sulfate حبة باليوم ومكملة على Folic acid. طلبت glucose challenge test. الموعد الجاي بعد أربع أسابيع.',
-  surgery: 'مريض عمره 35 سنة، ألم بالبطن بلّش حوالين السرة وانتقل للـ right lower quadrant من يوم، معه nausea وحرارة 38. في tenderness و rebound بالـ RLQ، والـ WBC 14 ألف. الـ ultrasound بيرجّح acute appendicitis. حوّلناه على الطوارئ للـ appendectomy، وبلّشنا IV fluids و Ceftriaxone.',
-  orthopedics: 'مريضة عمرها 45 سنة، ألم بالركبة اليمين من ثلاث شهور، بيزيد مع الدرج، وما في trauma. في crepitus خفيف وما في effusion. الـ X-ray بيبيّن early osteoarthritis. عطيتها Diclofenac gel مرتين باليوم و Paracetamol عند اللزوم، وحوّلتها على physiotherapy. follow up بعد ست أسابيع.',
-  cardiology: 'مريض عمره 62 سنة، بيشكي من chest pain مع المجهود من أسبوعين، وبيروح مع الراحة. عنده history of hypertension وبيدخّن. الـ ECG ما فيه تغييرات حادة، والـ BP 145 على 90. غالباً stable angina. بلّشت Aspirin 100 mg و Atorvastatin 40 mg، وعطيته Nitroglycerin sublingual عند اللزوم. طلبت echo و stress test.',
-  ent: 'طفلة عمرها 7 سنين، وجع بالأذن اليسار من يومين مع حرارة. بالفحص الـ tympanic membrane احمر و bulging. التشخيص acute otitis media. عطيتها Amoxicillin حسب الوزن مرتين باليوم لمدة سبع أيام، و Ibuprofen عند اللزوم. ترجع إذا ما تحسّنت خلال 48 ساعة.',
-  dermatology: 'شاب عمره 19 سنة، حبوب بالوجه من سنة، أغلبها comedones وشوية papules، وما في scarring. التشخيص mild to moderate acne vulgaris. وصفتله Adapalene gel بالليل و Benzoyl peroxide wash الصبح، وشرحتله إنه النتيجة بتبيّن بعد ست لثمان أسابيع. follow up بعد شهرين.',
-  ophthalmology: 'مريض عمره 50 سنة، احمرار بالعين اليمين مع إفرازات من ثلاث أيام، والنظر طبيعي. الـ visual acuity ستة على ستة بالعينين. في conjunctival injection وما في corneal involvement. غالباً bacterial conjunctivitis. عطيته Tobramycin eye drops نقطة كل ست ساعات لمدة أسبوع.',
-  neurology: 'مريضة عمرها 32 سنة، صداع بجهة وحدة من الراس، بيجيها مرتين بالشهر مع nausea و photophobia. الفحص العصبي طبيعي. التشخيص migraine without aura. عطيتها Sumatriptan 50 mg عند بداية النوبة، ونصحتها تكتب headache diary. إذا زادت النوبات بنفكر بـ prophylaxis.',
-  psychiatry: 'مريض عمره 27 سنة، بيحكي إنه مزاجه نازل من شهرين، نومه قليل، وما إله نفس لإشي. ما في suicidal ideation. التشخيص moderate depressive episode. بلّشت Sertraline 50 mg الصبح، وحوّلته على psychotherapy. follow up بعد أسبوعين نشوف الـ side effects.',
-  emergency: 'مريض عمره 40 سنة، إجا بعد حادث سير بسيط، بيشكي من ألم بالرقبة. الـ GCS 15 والـ vital signs stable، وما في neurological deficit. عملنا cervical spine X-ray وطلع طبيعي. التشخيص neck strain. عطيته Ibuprofen 400 mg كل ثمان ساعات و muscle relaxant بالليل. يرجع إذا صار في تنميل أو ضعف.',
-  dentistry: 'مريضة عمرها 30 سنة، وجع بضرس تحت يمين من أسبوع، بيزيد مع البارد والحلو. بالفحص في deep caries بالـ lower right first molar، والـ percussion test سلبي، والـ X-ray ما فيه periapical lesion. عملنا composite filling، وعطيتها Ibuprofen عند اللزوم.',
-  pharmacy: 'إجت مريضة على الصيدلية معها وصفة Azithromycin 500 mg. شرحتلها تاخد حبة باليوم لمدة ثلاث أيام. سألتها إذا عندها allergy أو بتاخد أدوية ثانية، وحكتلي إنها بتاخد antacid، فنبّهتها تبعّد بينهم ساعتين. وحكيتلها إذا صار معها إسهال قوي أو rash ترجع للدكتور.',
-  nursing: 'مريض بالقسم عمره 70 سنة، اليوم الثاني بعد العملية. الـ vital signs stable، الحرارة 37.2، الـ BP 130 على 80، والـ pain score أربعة من عشرة. عطيته Paracetamol 1 g IV حسب الـ order. الجرح نظيف وما في discharge، والـ urine output منيح. شجّعته يمشي، والـ IV cannula بدها تغيير بكرة.'
+  general_family: [
+    'مريضة عمرها 34 سنة، إجت بتشكي من sore throat وحرارة من ثلاث أيام، وما في cough. فحصتها، الحرارة 38.4، والـ throat احمر وفي tonsillar exudate. غالباً acute tonsillitis. كتبتلها Amoxicare 500 mg ثلاث مرات باليوم لمدة عشر أيام، و Panadol عند اللزوم، وقلتلها ترجع إذا ما تحسنت بعد يومين ثلاثة.',
+    'مريض عمره 45 سنة، إجا بيشكي من حرقة بالمعدة بعد الأكل من شهر، وبتزيد بالليل لما ينام. ما في وجع بلع ولا نزول وزن ولا دم بالبراز. غالباً GERD. عطيته Losec 20 mg الصبح قبل الفطور بنص ساعة لمدة شهر، ونصحته يخفف القهوة والأكل المتأخر وما ينام مباشرة بعد الأكل.',
+    'شب عمره 28 سنة، رشح وسعلة وعطس من ثلاث أيام، والحرارة خفيفة 37.8. الـ chest clear وما في ضيق نفس. هاي viral URTI، شرحتله إنه ما بده antibiotic، وعطيته Paracetamol عند اللزوم و saline nasal spray، وقلتله يشرب سوائل كثير ويرتاح.',
+    'ست عمرها 52 سنة، إجت تعمل فحص دوري. الضغط 138 على 86، والوزن زايد شوي، الـ BMI حوالي 29. طلبتلها fasting glucose و HbA1c و lipid profile و TSH، ونصحتها بالمشي نص ساعة باليوم وتخفيف السكريات، وبنشوفها مع النتائج بعد أسبوعين.',
+    'مريضة عمرها 25 سنة، حرقة بالبول وكثرة تبويل من يومين، وما في حرارة ولا وجع بالظهر. الـ urine dipstick فيه nitrites و leukocytes. غالباً uncomplicated cystitis. عطيتها Zinnat 250 mg مرتين باليوم لمدة خمس أيام، وقلتلها تشرب مي كثير، وإذا صار في حرارة أو وجع بالجنب ترجع فوراً.',
+    'مريض عمره 60 سنة، عنده diabetes type 2، إجا يجدد الأدوية. السكر الصيامي عنده بين 130 و 150، وآخر HbA1c كان 7.4. مكمل على Glucophage 1000 mg مرتين باليوم. فحصت رجليه وما في جروح والـ sensation منيح. طلبت HbA1c و kidney function و urine microalbumin، والموعد الجاي بعد ثلاث شهور.',
+    'طالبة عمرها 20 سنة، صداع على الجهتين من أسبوعين، بيزيد آخر النهار ومع الدراسة والتوتر، وما في غثيان ولا مشاكل بالنظر. الفحص طبيعي. غالباً tension-type headache. عطيتها Ibuprofen 400 mg عند اللزوم، ونصحتها تنظم النوم وتخفف الشاشة وتشرب مي، وإذا الصداع تغير أو صار قوي فجأة ترجع.',
+    'مريض عمره 38 سنة، وجع أسفل الظهر من يومين بعد ما شال إشي ثقيل، الوجع ما بنزل على الرجل، وما في تنميل ولا مشاكل بالبول. الـ straight leg raise سلبي. هاي mechanical low back pain. عطيته Voltaren 50 mg مرتين باليوم مع الأكل لمدة خمس أيام، ونصحته يضل يتحرك وما ينام كثير، وإذا ما تحسن بأسبوعين نشوفه.',
+    'ست عمرها 41 سنة، تعب وإرهاق من شهرين ودوخة لما توقف. الـ conjunctiva شاحبة شوي. الـ CBC بيبين hemoglobin 9.6 و MCV واطي، فغالباً iron deficiency anemia. عطيتها Ferrous sulfate حبة باليوم لمدة ثلاث شهور، وسألتها عن الدورة إذا غزيرة، وطلبت ferritin، والمراجعة بعد شهر نعيد الـ CBC.',
+    'مريض عمره 55 سنة، إجا عشان الضغط عالي بالقياسات بالبيت، حوالي 150 على 95، وبالعيادة اليوم 152 على 94. ما عنده chest pain ولا صداع قوي. بلشت معه Amlodipine 5 mg مرة باليوم، وطلبت kidney function و electrolytes و ECG، ونصحته يخفف الملح ويقيس الضغط بالبيت، وبنشوفه بعد أسبوعين.'
+  ],
+  internal: [
+    'مريض عمره 58 سنة، عنده diabetes type 2 و hypertension، إجا للمتابعة. السكر مش مضبوط والـ fasting glucose بين 180 و 200، والـ HbA1c الأخير 8.6. زدت الـ Metformin لـ 1000 mg مرتين باليوم، وضفت Diamicron MR 30 mg مع الفطور. الضغط 150 على 95، فبلشت Amlodipine 5 mg. طلبت kidney function و lipid profile، والمتابعة بعد شهر.',
+    'مريضة عمرها 67 سنة، ضيق نفس مع المجهود وانتفاخ بالرجلين من أسبوعين، وبتنام على مخدتين. عندها crackles بقاعدة الرئتين و pitting edema بالرجلين. غالباً heart failure exacerbation. بلشت Furosemide 40 mg الصبح، وطلبت BNP و echo و chest X-ray و kidney function، وقلتلها توزن حالها كل يوم.',
+    'مريض عمره 72 سنة، حرارة 38.6 وسعلة مع بلغم أصفر من ثلاث أيام، والـ oxygen saturation 93 بالمية. في crackles بالرئة اليمين تحت، والـ chest X-ray بيبين consolidation. التشخيص community-acquired pneumonia. بلشت Augmentin 1 g مرتين باليوم و Azithromycin 500 mg مرة باليوم، والمتابعة بعد 48 ساعة.',
+    'ست عمرها 45 سنة، تعب ونعسان طول الوقت، وزادت بالوزن، وبتبرد بسرعة، وشعرها بيوقع. الـ TSH طلع 11 والـ free T4 واطي. التشخيص hypothyroidism. بلشت Euthyrox 50 mcg الصبح على الريق قبل الأكل بنص ساعة، ونعيد الـ TSH بعد ست أسابيع.',
+    'مريض عمره 63 سنة، عنده chronic kidney disease، الـ creatinine 1.9 والـ eGFR حوالي 38. الضغط 145 على 88، والـ potassium 5.1. وقفت الـ Ibuprofen اللي كان ياخده، ومكمل على Losartan 50 mg، ونصحته يخفف الملح والأكل اللي فيه بوتاسيوم كثير. نعيد الـ kidney function والـ electrolytes بعد أسبوعين.',
+    'مريضة عمرها 50 سنة، وجع بأعلى البطن من فوق اليمين بعد الأكل الدسم، وبيروح لحاله بعد ساعتين. ما في حرارة ولا اصفرار. الفحص فيه tenderness خفيف بالـ right upper quadrant. غالباً biliary colic. طلبت abdominal ultrasound و liver function tests، وعطيتها Hyoscine عند اللزوم، وحولتها على الجراحة إذا طلعت gallstones.',
+    'مريض عمره 55 سنة، الـ lipid profile فيه LDL 175 والـ triglycerides 260، وأبوه عنده جلطة قلبية. الضغط والسكر طبيعيين. بلشت Atorvastatin 20 mg بالليل، ونصحته بالرياضة وتخفيف الدهون، ونعيد الـ lipid profile و liver enzymes بعد ثلاث شهور.',
+    'ست عمرها 38 سنة، وجع وانتفاخ بمفاصل الإيدين الصغيرة من ثلاث شهور، والـ morning stiffness أكثر من ساعة. في synovitis بالـ MCP joints على الجهتين. طلبت rheumatoid factor و anti-CCP و ESR و CRP، وعطيتها Naproxen 500 mg مرتين باليوم مع الأكل مؤقتاً، وحولتها على الـ rheumatology.',
+    'مريض عمره 47 سنة، الـ ALT والـ AST عالية مرتين من الطبيعي بفحص روتيني، والـ BMI 33، وما بيشرب كحول. الـ ultrasound بيبين fatty liver. غالباً NAFLD. طلبت hepatitis B و C serology، ونصحته ينزل عشرة بالمية من وزنه ويخفف السكريات، ونعيد الـ liver function بعد ثلاث شهور.',
+    'مريضة عمرها 70 سنة، دوخة لما توقف من القعدة من أسبوع، وبتاخد ثلاث أدوية ضغط. الضغط وهي قاعدة 118 على 70، ولما وقفت نزل لـ 96 على 60. هاي orthostatic hypotension من الأدوية غالباً. وقفت الـ Hydrochlorothiazide، ونصحتها توقف على مهل وتشرب سوائل كفاية، وبنعيد قياس الضغط بعد أسبوع.'
+  ],
+  pediatrics: [
+    'طفل عمره 4 سنين، إجا مع أمه، حرارة من يومين مع سعلة ورشح. الحرارة 38.7، الـ chest clear، والـ ears طبيعية. غالباً viral URTI. عطيته Paracetamol syrup حسب الوزن كل ست ساعات عند اللزوم، ونصحت بسوائل كثير. إذا ضلت الحرارة أكثر من ثلاث أيام أو صار في ضيق نفس، يرجع.',
+    'طفلة عمرها سنتين، إسهال وترجيع من يوم، حوالي ست مرات إسهال، ولسا بتبول منيح وبتلعب. الـ mucous membranes رطبة شوي، يعني mild dehydration. التشخيص acute gastroenteritis. عطيتها ORS بكميات صغيرة كل شوي، و Zinc لمدة عشر أيام، وقلت لأمها إذا قل البول أو صارت نعسانة ترجعها فوراً.',
+    'طفل عمره 7 سنين، وجع بالأذن اليمين وحرارة من يومين. الـ tympanic membrane احمر و bulging. التشخيص acute otitis media. عطيته Amoxicillin حسب الوزن مرتين باليوم لمدة سبع أيام، و Ibuprofen عند اللزوم للوجع، والمتابعة إذا ما تحسن بـ 48 ساعة.',
+    'رضيع عمره ثلاث شهور، إجا للتطعيم وفحص النمو. الوزن 5.8 kg والطول ماشي على الـ growth chart منيح، والرضاعة طبيعية. الفحص طبيعي والـ fontanelle طبيعية. أخذ تطعيمات الشهرين حسب الجدول، وشرحت للأم إنه ممكن يصير عنده حرارة خفيفة بعد التطعيم.',
+    'طفل عمره 5 سنين، سعلة بالليل وصفير بالصدر من ثلاث أيام بعد رشح، وصار معه هيك قبل. في wheeze خفيف على الجهتين، والـ oxygen saturation 96 بالمية. التشخيص mild asthma exacerbation. عطيته Salbutamol inhaler مع spacer، بخّتين كل أربع ساعات، و Prednisolone حسب الوزن لمدة ثلاث أيام.',
+    'طفلة عمرها سنة ونص، حرارة عالية لـ 39.5 من ثلاث أيام، وما في سعلة ولا رشح. الـ urine analysis فيه leukocytes و nitrites. التشخيص UTI. بعتنا urine culture، وبلشت Cefixime حسب الوزن مرة باليوم لمدة عشر أيام، وطلبت kidney ultrasound لأنه أول UTI مع حرارة.',
+    'طفل عمره 8 سنين، طفح بالجلد مع حكة من يومين، حبوب حمرا وفقاعات صغيرة على الصدر والظهر، ومعه حرارة خفيفة، وأخوه كان عنده نفس الإشي. التشخيص chickenpox. عطيته Calamine lotion و Cetirizine للحكة، و Paracetamol للحرارة، ونبهت ما ياخد Ibuprofen، ويضل بالبيت لحد ما تنشف كل الحبوب.',
+    'طفلة عمرها 6 سنين، ألم بالحلق وحرارة 38.9، وما في سعلة، وفي tonsillar exudate و tender cervical lymph nodes. الـ rapid strep test إيجابي. التشخيص strep pharyngitis. عطيتها Amoxicillin حسب الوزن مرتين باليوم لمدة عشر أيام، وشددت على الأم تكمل الكورس كامل.',
+    'طفل عمره 10 سنين، إمساك من شهرين، بروح على الحمام مرة كل أربع خمس أيام، وبيتوجع. الفحص طبيعي والبطن طري. التشخيص functional constipation. عطيته Lactulose syrup حسب الوزن يومياً، ونصحت بخضرة وفواكه ومي أكثر، وإنه يقعد على الحمام بعد الأكل بوقت ثابت.',
+    'رضيعة عمرها شهر ونص، ترجيع بعد الرضعات من أسبوعين بس بتزيد بالوزن منيح ومش متضايقة. الفحص طبيعي. هاي physiological reflux غالباً. طمنت الأم، ونصحتها تخليها قاعدة بعد الرضعة نص ساعة، وما تكثّر كمية الرضعة. إذا صار الترجيع قوي أو أخضر أو وقف الوزن، ترجع فوراً.'
+  ],
+  obgyn: [
+    'حامل عمرها 29 سنة، G2 P1، بالأسبوع 24. بتشكي من تعب خفيف، وما في bleeding ولا contractions. الـ BP 110 على 70، والـ fetal heart rate 145. الـ ultrasound طبيعي والنمو مناسب للعمر. الـ hemoglobin 10.2، فعطيتها Ferrous sulfate حبة باليوم ومكملة على Folic acid. طلبت OGTT، والموعد الجاي بعد أربع أسابيع.',
+    'ست عمرها 31 سنة، متأخرة الدورة أسبوعين، والـ pregnancy test بالبيت إيجابي. عملنا ultrasound وفي gestational sac داخل الرحم مع fetal heartbeat، الحمل حوالي ست أسابيع وثلاث أيام. بلشنا Folic acid، وطلبت CBC و blood group و TSH و urine analysis، والزيارة الجاي بعد أربع أسابيع.',
+    'حامل بالأسبوع 34، صداع وانتفاخ بالوجه والإيدين من يومين. الـ BP 150 على 98، والـ urine dipstick فيه protein اثنين زائد. هاي غالباً preeclampsia. حولتها على المستشفى فوراً للـ monitoring، وطلبت liver function و platelets و kidney function.',
+    'صبية عمرها 26 سنة، الدورة مش منتظمة، بتيجي كل شهرين أو ثلاثة، ومعها حب شباب وشعر زايد بالوجه. الـ ultrasound بيبين polycystic ovaries. التشخيص PCOS. طلبت LH و FSH و testosterone و fasting glucose و lipid profile، ونصحتها بتنزيل الوزن، وبنحكي عن الخيارات لما تيجي النتائج.',
+    'ست عمرها 42 سنة، الدورة غزيرة وبتطول ثماني أيام من ست شهور، وبتحس بتعب. الـ hemoglobin 9.1. الـ ultrasound فيه fibroid حجمه أربعة سم بالـ uterine wall. بلشت Tranexamic acid أيام الدورة و Ferrous sulfate يومياً، وبنتابع حجم الـ fibroid بعد ثلاث شهور.',
+    'حامل بالأسبوع 28، الـ OGTT طلع عالي، الصيامي 98 وبعد ساعتين 165. التشخيص gestational diabetes. شرحتلها الـ diet، وحولتها على أخصائية تغذية، وطلبت منها تقيس السكر أربع مرات باليوم، وبنشوفها بعد أسبوع مع القراءات.',
+    'ست عمرها 35 سنة، إفرازات بيضا كثيفة مع حكة من أسبوع، وما في ريحة قوية. بالفحص في discharge زي اللبن الرايب والـ vulva احمر شوي. التشخيص vulvovaginal candidiasis. عطيتها Canesten vaginal tablet 500 mg مرة وحدة، و Diflucan 150 mg حبة وحدة.',
+    'ست عمرها 49 سنة، هبات حرارة وعرق بالليل وقلة نوم من ست شهور، والدورة صارت متقطعة. هاي perimenopause. حكينا عن الخيارات، وعطيتها نصائح لنمط الحياة، وطلبت mammogram و bone density لأنها صار وقتهم، وبنحكي عن hormone therapy بعد النتائج إذا الأعراض ضلت قوية.',
+    'حامل بالأسبوع 38، G3 P2، بتحس بـ contractions كل عشر دقايق من ساعتين، وما في نزول مي. الـ cervix مفتوح اثنين سم، والـ fetal heart rate 140 والـ CTG reactive. هاي early labor. نصحتها تمشي وترجع لما تصير الطلقات كل خمس دقايق أو إذا نزلت مي أو دم.',
+    'ست عمرها 33 سنة، بعد الولادة بست أسابيع، إجت للمراجعة. الجرح طاب منيح، والنزيف وقف، والرضاعة ماشية. مزاجها منيح بس تعبانة من قلة النوم. حكينا عن موانع الحمل واختارت progestin-only pill لأنها بترضع، والـ hemoglobin طبيعي.'
+  ],
+  surgery: [
+    'مريض عمره 35 سنة، وجع بالبطن بلش حوالين السرة وانتقل للـ right lower quadrant من يوم، ومعه nausea وحرارة 38. في tenderness و rebound بالـ RLQ، والـ WBC 14 ألف. الـ ultrasound بيرجح acute appendicitis. حجزناه للـ appendectomy، وبلشنا IV fluids و Ceftriaxone و Metronidazole، والمريض صايم.',
+    'ست عمرها 48 سنة، وجع بأعلى البطن يمين مع حرارة 38.3 من يوم، وفي Murphy sign إيجابي. الـ ultrasound فيه gallstones مع جدار مرارة سميك. التشخيص acute cholecystitis. دخلناها، صايمة، وبلشنا IV antibiotics و analgesia، وبنخطط لـ laparoscopic cholecystectomy خلال 72 ساعة.',
+    'مريض عمره 52 سنة، انتفاخ بالـ groin اليمين بيطلع لما يوقف أو يكح وبيرجع لما ينام، من ست شهور، وما في وجع قوي. الـ hernia reducible. التشخيص inguinal hernia. شرحتله الـ elective repair، وطلبت pre-op labs و ECG، ونبهته إذا صارت قاسية ومش راجعة ومع وجع قوي يروح على الطوارئ.',
+    'مريض عمره 40 سنة، مراجعة بعد laparoscopic cholecystectomy بأسبوع. الجروح نظيفة وما في احمرار ولا إفرازات، والأكل والإخراج طبيعيين. شلنا الغرز، وقلتله يرجع شغله بعد أسبوع ويتجنب حمل الأشياء الثقيلة لمدة شهر.',
+    'مريضة عمرها 30 سنة، جرح بالإيد اليسار من سكينة المطبخ قبل ساعتين، طوله ثلاثة سم ومش عميق، والـ tendon والإحساس سليمين. نظفنا الجرح وخيطناه بأربع غرز، وأخذت tetanus booster لأنه آخر وحدة كانت قبل أكثر من عشر سنين. الغرز تنشال بعد عشر أيام.',
+    'مريض عمره 45 سنة، دمل بالإبط من خمس أيام، وصار في fluctuation ووجع قوي. التشخيص abscess. عملنا incision and drainage تحت local anesthesia وطلع pus، وحطينا packing. عطيته Cephalexin 500 mg أربع مرات باليوم لمدة سبع أيام، وتغيير الغيار يومياً.',
+    'مريض عمره 60 سنة، وجع بالبطن وانتفاخ وترجيع، وما طلع منه غازات من يومين. عنده عملية بطن قديمة. البطن منفوخ، والـ X-ray فيه dilated bowel loops و air-fluid levels. غالباً adhesive small bowel obstruction. دخلناه، nil by mouth، وحطينا NG tube و IV fluids، وطلبنا CT.',
+    'ست عمرها 55 سنة، كتلة بالثدي اليسار لاحظتها من شهر، قاسية وحجمها سنتين، وما في إفرازات. الـ axillary lymph nodes مش واضحة. طلبت mammogram و breast ultrasound، وإذا لزم core biopsy، وطمنتها إنه بنستنى النتائج قبل ما نحكي بأي إشي.',
+    'مريض عمره 33 سنة، وجع ونزول دم أحمر فاتح مع الإخراج من أسبوعين، وعنده إمساك. بالفحص في anal fissure بالـ posterior midline. عطيته Glyceryl trinitrate ointment مرتين باليوم، و Lactulose، ونصحته بالألياف والمي ومغاطس مي دافية.',
+    'مريض عمره 68 سنة، عنده diabetes، وفي جرح بأسفل الرجل اليمين من ثلاث أسابيع ما بيطيب، والنبض بالرجل ضعيف. في احمرار حوالين الجرح بس ما في إفرازات. طلبت ankle-brachial index و Doppler ultrasound، وعطيته Augmentin، وتغيير غيار كل يومين، والسكر لازم ينضبط.'
+  ],
+  orthopedics: [
+    'مريضة عمرها 45 سنة، وجع بالركبة اليمين من ثلاث شهور، بيزيد مع الدرج، وما في trauma. في crepitus خفيف وما في effusion. الـ X-ray بيبين early osteoarthritis. عطيتها Diclofenac gel مرتين باليوم و Paracetamol عند اللزوم، وحولتها على physiotherapy، والمتابعة بعد ست أسابيع.',
+    'شب عمره 22 سنة، التوى كاحله اليمين وهو بيلعب كورة مبارح، في انتفاخ ووجع بالجهة الخارجية، وبيقدر يمشي أربع خطوات. الـ Ottawa rules سلبية، فما بده X-ray. التشخيص lateral ankle sprain. عطيته RICE، و Ibuprofen عند اللزوم، و ankle brace، وبلش يحرك الكاحل بعد يومين.',
+    'ست عمرها 70 سنة، وقعت على إيدها الممدودة، في وجع وتشوه بالرسغ. الـ X-ray بيبين distal radius fracture مع displacement بسيط. عملنا closed reduction وحطينا cast، وطلبت X-ray بعد أسبوع نتأكد إنه ماسك، و bone density لأنه كسر من وقعة بسيطة.',
+    'مريض عمره 50 سنة، وجع بالكتف اليمين من شهرين، خصوصي لما يرفع إيده فوق راسه، وبيصحى من الوجع بالليل. الـ painful arc إيجابي وقوة العضلات منيحة. غالباً rotator cuff tendinopathy. عطيته Naproxen لمدة أسبوعين، وحولته على physiotherapy، وإذا ما تحسن بنعمل ultrasound.',
+    'ست عمرها 38 سنة، تنميل بأصابع الإيد اليمين، الإبهام والسبابة والوسطى، بيزيد بالليل. الـ Phalen test والـ Tinel sign إيجابيين. غالباً carpal tunnel syndrome. عطيتها wrist splint تلبسه بالليل، وطلبت nerve conduction study، وإذا ما تحسنت بنحكي عن injection أو عملية.',
+    'مريض عمره 42 سنة، وجع أسفل الظهر نازل على الرجل اليسار لتحت الركبة من أسبوعين، مع تنميل بالقدم. الـ straight leg raise إيجابي على 40 درجة، والقوة والـ reflexes سليمين، وما في مشاكل بالبول. غالباً L5-S1 disc herniation. عطيته Pregabalin و Naproxen، وطلبت MRI إذا ما تحسن بست أسابيع.',
+    'طفل عمره 9 سنين، وقع عن البسكليت على إيده، في وجع وانتفاخ بالساعد. الـ X-ray فيه greenstick fracture بالـ radius. حطيناله above-elbow cast لمدة أربع أسابيع، وعطيته Paracetamol للوجع، وقلت لأهله إذا صار تنميل أو برودة أو زرقة بالأصابع يرجعوا فوراً.',
+    'مريضة عمرها 55 سنة، وجع بكعب الرجل الصبح أول ما تدعس، وبيخف لما تمشي شوي، من شهرين. في tenderness بالـ medial calcaneal tubercle. التشخيص plantar fasciitis. عطيتها stretching exercises، و heel pads، و Ibuprofen عند اللزوم، ونصحتها بحذاء مريح.',
+    'مريض عمره 65 سنة، بعد total knee replacement بأسبوعين، إجا للمتابعة. الجرح نظيف، والـ range of motion من صفر لـ 90 درجة، وما في علامات DVT. مكمل على الـ anticoagulant لمدة أربع أسابيع كاملة، ومكمل physiotherapy، وشلنا الـ staples.',
+    'شب عمره 19 سنة، وجع بالركبة اليسار بعد ما لف عليها بالملعب، وسمع صوت pop، وانتفخت بنفس الساعة. الـ Lachman test إيجابي. غالباً ACL tear. حطيناله knee brace، وعكازات، وطلبت MRI، وحولته على sports medicine.'
+  ],
+  cardiology: [
+    'مريض عمره 62 سنة، بيشكي من chest pain مع المجهود من أسبوعين، وبيروح مع الراحة. عنده history of hypertension وبيدخن. الـ ECG ما فيه تغييرات حادة، والـ BP 145 على 90. غالباً stable angina. بلشت Aspirin 100 mg و Lipitor 40 mg و Concor 2.5 mg، وعطيته Nitroglycerin sublingual عند اللزوم. طلبت echo و stress test.',
+    'ست عمرها 70 سنة، خفقان من أسبوع، والنبض مش منتظم. الـ ECG فيه atrial fibrillation والـ heart rate 115. بلشت Concor 2.5 mg للـ rate control، والـ CHA2DS2-VASc score أربعة، فبلشت Eliquis 5 mg مرتين باليوم. طلبت echo و TSH.',
+    'مريض عمره 58 سنة، مراجعة بعد MI بشهر، وعامل stent بالـ LAD. ما في chest pain، وماشي نص ساعة باليوم. مكمل على Aspirin و Plavix و Lipitor 80 mg و Concor و Ramipril. الـ LDL صار 68، وبدنا نوصله لأقل من 55. حولته على cardiac rehab.',
+    'مريضة عمرها 66 سنة، عندها heart failure والـ ejection fraction 35 بالمية. وزنها زاد كيلوين بأسبوع، ورجليها منفخة، وضيق نفس أكثر. زدت الـ Furosemide لـ 80 mg لمدة ثلاث أيام، ومكملة على Ramipril و Concor و Spironolactone. نعيد الـ kidney function والـ potassium بعد أسبوع.',
+    'مريض عمره 50 سنة، ضغطه عالي رغم إنه بياخد ثلاث أدوية، آخر قراءة 160 على 100. بياخد Amlodipine و Valsartan و Indapamide. سألته عن الملح و NSAIDs والنوم والشخير. طلبت renin و aldosterone و kidney ultrasound، و ambulatory BP monitoring لمدة 24 ساعة.',
+    'شب عمره 24 سنة، غمي عليه وهو بيلعب رياضة، وعمه مات فجأة وهو صغير. الفحص فيه systolic murmur بيزيد لما يوقف. الـ ECG فيه LVH. شاكين بـ hypertrophic cardiomyopathy. طلبت echo مستعجل، ونبهته يوقف الرياضة القوية لحد ما تطلع النتائج.',
+    'مريضة عمرها 72 سنة، دوخة وتعب، والنبض 42. الـ ECG فيه complete heart block. حولتها على المستشفى فوراً لتركيب pacemaker، ووقفنا الـ Bisoprolol اللي كانت تاخده.',
+    'مريض عمره 55 سنة، فحص روتيني قبل عملية ركبة. ما في chest pain ولا ضيق نفس، وبيطلع درجين بدون مشكلة. الـ ECG طبيعي. الـ functional capacity أكثر من أربع METs، فما بده فحوصات إضافية قبل العملية، ومكمل على أدويته زي ما هي.',
+    'مريضة عمرها 48 سنة، chest pain حاد بيزيد مع النفس العميق وبيخف لما تقعد لقدام، بعد رشح بأسبوع. الـ ECG فيه diffuse ST elevation، والـ echo فيه pericardial effusion بسيط. التشخيص acute pericarditis. بلشت Ibuprofen 600 mg ثلاث مرات باليوم و Colchicine 0.5 mg مرتين باليوم لمدة ثلاث شهور.',
+    'مريض عمره 68 سنة، مراجعة بعد valve replacement ميكانيكي، وبياخد Warfarin. الـ INR اليوم 1.8 والهدف بين 2.5 و 3.5. زدت الجرعة شوي، ونعيد الـ INR بعد أسبوع، ونبهته على الأكل والأدوية اللي بتأثر على الـ Warfarin.'
+  ],
+  ent: [
+    'طفلة عمرها 7 سنين، وجع بالأذن اليسار من يومين مع حرارة. بالفحص الـ tympanic membrane احمر و bulging. التشخيص acute otitis media. عطيتها Amoxicillin حسب الوزن مرتين باليوم لمدة سبع أيام، و Ibuprofen عند اللزوم. ترجع إذا ما تحسنت خلال 48 ساعة.',
+    'مريض عمره 35 سنة، انسداد بالأنف وإفرازات صفرا ووجع بالوجه فوق الخدود من عشر أيام، وصار أسوأ بعد ما كان بلش يتحسن. التشخيص acute bacterial sinusitis. عطيته Augmentin 875 mg مرتين باليوم لمدة سبع أيام، و nasal saline irrigation، و Mometasone nasal spray.',
+    'ست عمرها 28 سنة، عطس وحكة بالعيون والأنف ورشح مي، بيزيد بالربيع كل سنة. الـ nasal mucosa باهتة ومنفخة. التشخيص allergic rhinitis. عطيتها Flixonase nasal spray بختين بكل منخار مرة باليوم، و Cetirizine 10 mg بالليل.',
+    'مريض عمره 60 سنة، نقص بالسمع بالأذنين من سنتين، أكثر بالأماكن اللي فيها ضجة، وما في وجع. الأذن من جوا نظيفة. الـ audiogram بيبين bilateral sensorineural hearing loss بالترددات العالية. غالباً presbycusis. حولته على hearing aid assessment.',
+    'طفل عمره 5 سنين، بيشخر بالليل وبيوقف نفسه ثواني، وبيتنفس من تمه، وتعبان بالنهار. الـ tonsils كبار، grade 3. غالباً obstructive sleep apnea بسبب adenotonsillar hypertrophy. طلبت sleep study، وحكيت مع الأهل عن adenotonsillectomy.',
+    'مريضة عمرها 45 سنة، دوخة ودوران لثواني لما تقلب بالتخت أو ترفع راسها، من أسبوع. الـ Dix-Hallpike test إيجابي على الجهة اليمين. التشخيص BPPV. عملنا Epley maneuver بالعيادة، وعلمتها تمارين بالبيت.',
+    'شب عمره 19 سنة، وجع بالحلق من جهة وحدة وصعوبة بفتح التم وصوته متغير، من ثلاث أيام. في انتفاخ فوق الـ tonsil اليسار والـ uvula مايلة لليمين. التشخيص peritonsillar abscess. عملنا needle aspiration، وبلشنا IV antibiotics، ودخلناه.',
+    'مريض عمره 55 سنة، بحة بالصوت من ست أسابيع، وبيدخن من عشرين سنة. ما في وجع ولا صعوبة بلع. لازم laryngoscopy عشان نشوف الـ vocal cords، وحجزتله موعد قريب، ونصحته يوقف تدخين.',
+    'طفل عمره 4 سنين، إفرازات من منخار واحد بريحة كريهة من أسبوع. بالفحص لقينا foreign body، حبة خرز جوا المنخار اليمين. شلناها بالعيادة، وما في نزيف ولا ضرر بالأنف.',
+    'مريضة عمرها 40 سنة، وجع وحكة بالأذن اليمين بعد السباحة، وانتفاخ بقناة الأذن، والوجع بيزيد لما نشد صيوان الأذن. التشخيص otitis externa. عطيتها Ciprofloxacin مع dexamethasone ear drops، أربع نقاط مرتين باليوم لمدة سبع أيام، ونصحتها تخلي الأذن ناشفة.'
+  ],
+  dermatology: [
+    'شب عمره 19 سنة، حب شباب بالوجه من سنة، أغلبه comedones وشوية papules، وما في scarring. التشخيص mild to moderate acne vulgaris. وصفتله Adapalene gel بالليل و Benzoyl peroxide wash الصبح، وشرحتله إنه النتيجة بتبين بعد ست لثمان أسابيع. المتابعة بعد شهرين.',
+    'طفلة عمرها 3 سنين، جلد ناشف وأحمر مع حكة بثنيات الكوع والركبة، والحكة بتزيد بالليل. التشخيص atopic dermatitis. عطيتها Hydrocortisone 1% cream مرتين باليوم لمدة أسبوع، و emollient كثير بعد الحمام، ونصحت بملابس قطن.',
+    'مريض عمره 40 سنة، بقع حمرا عليها قشور فضية على الكوعين والركب وفروة الراس من سنتين. التشخيص plaque psoriasis. عطيته Betamethasone مع calcipotriol ointment مرة باليوم، و coal tar shampoo للراس، والمتابعة بعد شهر.',
+    'ست عمرها 35 سنة، حكة بين أصابع الرجلين وتقشر من شهر. في maceration و scaling بين الأصابع. التشخيص tinea pedis. عطيتها Terbinafine cream مرتين باليوم لمدة أسبوعين، ونصحتها تنشف رجليها منيح وتغير الجرابات كل يوم.',
+    'مريض عمره 65 سنة، حبة على الوجه بتكبر من ست شهور وبتنزف أحياناً. في nodule لامعة مع حواف pearly و telangiectasia. شاكين بـ basal cell carcinoma. عملنا biopsy، وبنستنى النتيجة قبل ما نقرر الـ excision.',
+    'ست عمرها 28 سنة، شعرها بيوقع ببقع دائرية بالراس من شهر، والجلد ناعم ومش ملتهب. التشخيص alopecia areata. عطيتها Clobetasol solution على البقع، وطلبت TSH و CBC، وطمنتها إنه بأغلب الحالات الشعر برجع.',
+    'طفل عمره 6 سنين، بقع صفرا عليها قشور زي العسل حوالين التم والأنف من خمس أيام. التشخيص impetigo. عطيته Fucidin cream ثلاث مرات باليوم لمدة سبع أيام، ونبهت إنه معدي ويغسل إيديه ويغير المناشف.',
+    'مريض عمره 50 سنة، وجع وحرقة بجهة وحدة من الصدر، وبعد يومين طلع طفح فيه فقاعات على نفس المكان. التشخيص herpes zoster. بلشت Acyclovir 800 mg خمس مرات باليوم لمدة سبع أيام، و Pregabalin للوجع.',
+    'صبية عمرها 22 سنة، شامة على الظهر تغير لونها وحجمها خلال سنة، وحوافها مش منتظمة وفيها أكثر من لون. لازم excisional biopsy نستبعد melanoma. حجزتلها للعملية الأسبوع الجاي، وشرحتلها تفحص الشامات وتستعمل sunscreen.',
+    'مريضة عمرها 45 سنة، حبوب حمرا مع حكة قوية بكل الجسم، بتطلع وبتختفي خلال ساعات، من أسبوع بعد ما أخذت antibiotic. ما في انتفاخ بالشفايف ولا ضيق نفس. التشخيص acute urticaria. وقفت الدوا، وعطيتها Cetirizine 10 mg مرتين باليوم.'
+  ],
+  ophthalmology: [
+    'مريض عمره 50 سنة، احمرار بالعين اليمين مع إفرازات من ثلاث أيام، والنظر طبيعي. الـ visual acuity ستة على ستة بالعينين. في conjunctival injection وما في corneal involvement. غالباً bacterial conjunctivitis. عطيته Tobramycin eye drops نقطة كل ست ساعات لمدة أسبوع.',
+    'ست عمرها 68 سنة، نظرها صار ضبابي تدريجياً من سنة، خصوصي بالليل ومع الضو القوي. الـ visual acuity ستة على ثمانية عشر باليمين. في nuclear cataract بالعينين، أكثر باليمين. حكينا عن cataract surgery، وطلبت biometry.',
+    'مريض عمره 60 سنة، عنده diabetes من خمس عشر سنة، إجا لفحص الشبكية السنوي. النظر منيح، بس الـ fundoscopy فيه microaneurysms و dot hemorrhages. التشخيص moderate non-proliferative diabetic retinopathy بدون macular edema. شددت على ضبط السكر والضغط، والمتابعة بعد ست شهور.',
+    'مريضة عمرها 55 سنة، وجع قوي بالعين اليسار مع صداع وغثيان من ساعتين، والنظر ضبابي وشايفة هالات حوالين الضو. الـ cornea معتمة شوي والـ pupil نصه مفتوح وما بيتحرك. الـ IOP 52. التشخيص acute angle-closure glaucoma. بلشنا Timolol و Pilocarpine drops و Acetazolamide، وحولناها على الطوارئ للـ laser iridotomy.',
+    'شب عمره 25 سنة، دخل بعينه برادة حديد وهو بيشتغل، وحاسس إنه في إشي بالعين. تحت الـ slit lamp في foreign body صغير على الـ cornea. شلناه، وعطيته Chloramphenicol eye ointment، ونبهته يلبس نظارات حماية.',
+    'مريض عمره 62 سنة، فحص روتيني، والـ IOP 26 بالعينين، والـ optic disc فيه cupping أكثر من الطبيعي. طلبت visual field و OCT. غالباً primary open-angle glaucoma. بلشت Latanoprost نقطة بالليل بالعينين.',
+    'طالبة عمرها 21 سنة، عيونها ناشفة وبتحرق خصوصي بعد ساعات طويلة على اللابتوب. الـ tear break-up time قصير. التشخيص dry eye. عطيتها artificial tears أربع مرات باليوم، ونصحتها بقاعدة 20-20-20 وتخفف الشاشة.',
+    'مريضة عمرها 40 سنة، شافت فجأة نقاط سودا كثيرة وومضات ضو بالعين اليمين، وبعدين حست إنه في ستارة من فوق. شاكين بـ retinal detachment. عملنا dilated fundoscopy وأكدناه، وحولناها مستعجل على جراحة الشبكية.',
+    'طفل عمره 6 سنين، المعلمة لاحظت إنه بيقرب على الدفتر وبيغمض عيونه ليشوف اللوح. الـ visual acuity ستة على اثني عشر بالعينين، والـ refraction بيبين myopia. وصفتله نظارات، والمتابعة بعد ست شهور.',
+    'مريض عمره 35 سنة، حبة مؤلمة ومنفوخة على جفن العين اليسار من يومين. التشخيص hordeolum. نصحته بكمادات دافية أربع مرات باليوم، وعطيته Chloramphenicol eye ointment، وإذا ما راحت خلال أسبوعين بنفكر بالـ drainage.'
+  ],
+  neurology: [
+    'مريضة عمرها 32 سنة، صداع بجهة وحدة من الراس، بيجيها مرتين بالشهر مع nausea و photophobia، وبيطول يوم. الفحص العصبي طبيعي. التشخيص migraine without aura. عطيتها Naproxen 500 mg مع Metoclopramide 10 mg أول ما تبلش النوبة، ونصحتها تكتب headache diary. إذا زادت النوبات بنفكر بـ prophylaxis.',
+    'مريض عمره 68 سنة، رجفة بالإيد اليمين وهو قاعد، وحركته صارت أبطأ، ومشيته قصيرة الخطوات من سنة. في resting tremor و rigidity و bradykinesia. التشخيص Parkinson disease. بلشت Levodopa-carbidopa بجرعة صغيرة، وحولته على physiotherapy.',
+    'شب عمره 24 سنة، إجته نوبة صرع لأول مرة، رجفة بكل الجسم لدقيقتين، وعض لسانه، وبعدين كان مشوش. الفحص العصبي هلأ طبيعي. طلبت EEG و MRI و electrolytes و glucose، ونبهته ما يسوق لحد ما نشوف النتائج.',
+    'ست عمرها 30 سنة، تنميل ونقص بالنظر بعين وحدة من أسبوع، وقبل سنة صار معها ضعف برجل وحدة وراح لحاله. الـ MRI فيه lesions بالـ white matter. شاكين بـ multiple sclerosis. طلبت lumbar puncture، وحكينا عن العلاج المناسب لما تطلع النتائج.',
+    'مريض عمره 72 سنة، ضعف بالإيد والرجل اليمين وصعوبة بالحكي، بلش قبل ساعة. الـ NIHSS ثمانية. حولناه فوراً على الطوارئ للـ CT والـ thrombolysis assessment، لأنه لسا ضمن الـ window.',
+    'مريضة عمرها 75 سنة، أهلها لاحظوا إنها صارت تنسى الأشياء القريبة وتعيد الأسئلة من سنة، بس لسا بتعتني بحالها. الـ MMSE اثنين وعشرين من ثلاثين. طلبت B12 و TSH و MRI، وغالباً mild Alzheimer dementia، وحكينا مع العيلة عن الخطة.',
+    'مريض عمره 55 سنة، عنده diabetes، حرقة وتنميل بالقدمين زي الجرابات، بيزيد بالليل. الـ vibration sense ناقص و الـ ankle reflexes ضعيفة. التشخيص diabetic peripheral neuropathy. بلشت Pregabalin 75 mg مرتين باليوم، وشددت على ضبط السكر وفحص الرجلين.',
+    'ست عمرها 40 سنة، جهة الوجه اليمين ارتخت فجأة من الصبح، ما بتقدر تسكر عينها ولا تضحك منيح، والجبهة كمان متأثرة. ما في ضعف بالإيد أو الرجل. التشخيص Bell palsy. بلشت Prednisolone لمدة عشر أيام، وقطرة ومرهم للعين بالليل.',
+    'مريض عمره 45 سنة، صداع قوي حول عين وحدة، بيجي كل يوم بنفس الوقت تقريباً لمدة ساعة، ومعه دموع ورشح من نفس الجهة، من أسبوعين. التشخيص cluster headache. عطيته high-flow oxygen وقت النوبة، وبلشت Verapamil كـ prophylaxis، وحولته على أخصائي أعصاب.',
+    'شابة عمرها 27 سنة، ضعف بالعضلات بيزيد آخر النهار، وجفنها بينزل، وبتشوف دبل، من شهرين. الـ ice pack test إيجابي. شاكين بـ myasthenia gravis. طلبت acetylcholine receptor antibodies و CT للصدر.'
+  ],
+  psychiatry: [
+    'مريض عمره 27 سنة، بيحكي إنه مزاجه نازل من شهرين، نومه قليل، وما إله نفس لإشي. ما في suicidal ideation. التشخيص moderate depressive episode. بلشت Sertraline 50 mg الصبح، وحولته على psychotherapy. المتابعة بعد أسبوعين نشوف الـ side effects.',
+    'ست عمرها 35 سنة، قلق وتوتر أغلب الأيام من ست شهور، وبتفكر كثير بالشغل والأولاد، وعندها شد بالعضلات وقلة تركيز. التشخيص generalized anxiety disorder. بلشت Cipralex 10 mg، وحولتها على CBT، وعلمتها تمارين تنفس.',
+    'طالب عمره 22 سنة، نوبات خوف مفاجئة مع خفقان وضيق نفس وحاسس إنه رح يموت، بتطول عشر دقايق، من ثلاث شهور. صار يتجنب الأماكن المزدحمة. الـ ECG والـ TSH طبيعيين. التشخيص panic disorder. بلشت Sertraline 25 mg، وشرحتله شو اللي بصير بجسمه بالنوبة.',
+    'مريض عمره 30 سنة، أهله جابوه لأنه صار ما بينام، ومصاري كثير صرفها، وبيحكي بسرعة وأفكاره كبيرة، من أسبوع. عنده history of depression. غالباً manic episode، يعني bipolar disorder. بلشت Olanzapine، وطلبنا التحاليل قبل ما نبلش mood stabilizer.',
+    'ست عمرها 45 سنة، ما بتنام منيح من ثلاث شهور، بتنام متأخر وبتصحى الساعة ثلاثة الفجر. المزاج كويس. التشخيص chronic insomnia. حكيت معها عن sleep hygiene ونصحتها بـ CBT for insomnia، وما بديت أي حبوب نوم.',
+    'شب عمره 25 سنة، بيسمع أصوات بتحكي عنه، وحاسس إنه في ناس بتراقبه، من ست شهور، وصار منعزل وترك الجامعة. التشخيص first-episode psychosis. بلشت Risperidone 2 mg، وطلبت CBC و glucose و lipids و prolactin، وحكيت مع العيلة عن الخطة.',
+    'مريضة عمرها 32 سنة، بعد الولادة بشهرين، بتبكي كثير وحاسة إنها مش قادرة تعتني بالبيبي، ونومها قليل. ما في أفكار إنها تأذي حالها أو البيبي. التشخيص postpartum depression. بلشت Sertraline 50 mg لأنه آمن مع الرضاعة، وحولتها على دعم نفسي.',
+    'طفل عمره 9 سنين، المدرسة بتشكي إنه ما بيركز وبيقوم من مكانه كثير وبينسى الواجبات، من أول السنة، وبالبيت نفس الإشي. الـ Vanderbilt scales من الأهل والمعلمة متوافقة مع ADHD combined type. حكينا عن behavioral therapy، وبلشت Ritalin جرعة صغيرة الصبح.',
+    'مريض عمره 40 سنة، مراجعة على Sertraline 100 mg من ثلاث شهور. المزاج تحسن كثير، والنوم رجع طبيعي، والشغل منيح. في side effect خفيف بالنوم بس محتمل. بنكمل نفس الجرعة على الأقل ست شهور بعد التحسن، والمتابعة بعد شهرين.',
+    'ست عمرها 28 سنة، أفكار متكررة إنه إيديها وسخة، وبتغسلها أكثر من عشرين مرة باليوم لحد ما انجرحوا، وهاد مأثر على شغلها. التشخيص OCD. بلشت Fluoxicare 20 mg، وحولتها على CBT with exposure and response prevention.'
+  ],
+  emergency: [
+    'مريض عمره 40 سنة، إجا بعد حادث سير بسيط، بيشكي من ألم بالرقبة. الـ GCS خمستعش والـ vital signs stable، وما في neurological deficit. عملنا cervical spine X-ray وطلع طبيعي. التشخيص neck strain. عطيته Ibuprofen 400 mg كل ثمان ساعات و muscle relaxant بالليل. يرجع إذا صار في تنميل أو ضعف.',
+    'مريض عمره 58 سنة، chest pain ضاغط من ساعة، نازل على الإيد اليسار، مع عرق. الـ ECG فيه ST elevation بالـ inferior leads. التشخيص STEMI. عطيناه Aspirin 300 mg و Plavix 600 mg و Heparin، وحولناه فوراً على الـ cath lab.',
+    'طفلة عمرها 3 سنين، أهلها لقوها بلعت حبوب Paracetamol من خزانة البيت قبل ساعتين، مش متأكدين من العدد. هي صاحية وما بترجع. الوزن 14 kg. طلبنا Paracetamol level بعد أربع ساعات من البلع و liver function، وإذا الـ level فوق الـ treatment line بنبلش N-acetylcysteine.',
+    'مريضة عمرها 30 سنة، ضيق نفس وصفير بعد ما أكلت فستق، ومعها حبوب بالجلد وانتفاخ بالشفايف. الـ BP 85 على 50. التشخيص anaphylaxis. عطيناها Adrenaline 0.5 mg IM بالفخذ و IV fluids و oxygen، وبعدين Hydrocortisone و Chlorpheniramine، وبتضل تحت المراقبة.',
+    'مريض عمره 65 سنة، عنده diabetes، إجا مشوش ونعسان، والسكر 38. عطيناه Dextrose 50% IV، وصحي وصار يحكي طبيعي. طلع إنه أخذ الإنسولين وما أكل. أكل، وبنراقب السكر كل ساعة، وراجعنا معه جرعات الإنسولين.',
+    'شب عمره 20 سنة، وقع عن الدرج وضرب راسه، فقد الوعي لدقيقة، وبعدين ترجع مرتين. الـ GCS أربعتعش. عملنا CT head، وطلع فيه small subdural hematoma. حولناه على الـ neurosurgery، ومراقبة neuro كل ساعة.',
+    'مريضة عمرها 25 سنة، وجع قوي بأسفل البطن من الجهة اليسار مع نزول دم خفيف، والدورة متأخرة ست أسابيع. الـ beta-hCG إيجابي، والـ ultrasound ما فيه حمل داخل الرحم وفي free fluid. شاكين بـ ectopic pregnancy. حولناها فوراً على النسائية.',
+    'مريض عمره 70 سنة، حرارة 39 ورجفة وتشويش من يوم، والضغط 88 على 50، والنبض 118. الـ urine فيه leukocytes كثير. غالباً urosepsis. أخذنا blood cultures وبلشنا IV fluids و Ceftriaxone خلال الساعة الأولى، وطلبنا lactate.',
+    'شب عمره 28 سنة، جرح عميق بالفخذ من زجاج، والدم بيطلع بقوة. ضغطنا عليه مباشرة، والـ BP 100 على 65 والنبض 110. حطينا tourniquet مؤقت، وبلشنا IV fluids، وطلبنا blood group and crossmatch، وحولناه على الجراحة.',
+    'طفل عمره 2 سنة، حرارة 39.4 وبعدين صار معه رجفة بكل الجسم لدقيقتين وراحت لحالها. هلأ صاحي وبيلعب، والفحص طبيعي وما في neck stiffness. التشخيص simple febrile seizure. عطيناه Paracetamol، وطمنا الأهل وشرحنالهم شو يعملوا إذا صارت مرة ثانية.'
+  ],
+  dentistry: [
+    'مريضة عمرها 30 سنة، وجع بضرس تحت يمين من أسبوع، بيزيد مع البارد والحلو. بالفحص في deep caries بالـ lower right first molar، والـ percussion test سلبي، والـ X-ray ما فيه periapical lesion. عملنا composite filling، وعطيتها Ibuprofen عند اللزوم.',
+    'مريض عمره 40 سنة، وجع قوي ونابض بضرس فوق شمال، ما خلاه ينام، وبيزيد مع السخن. الـ percussion إيجابي والـ X-ray فيه periapical radiolucency. التشخيص irreversible pulpitis مع apical periodontitis. بلشنا root canal treatment، وعطيته Ibuprofen 400 mg و Paracetamol بالتبادل.',
+    'شب عمره 22 سنة، وجع وانتفاخ ورا آخر ضرس تحت، وصعوبة بفتح التم من ثلاث أيام. الـ wisdom tooth طالع نصه والـ gum حواليه ملتهب. التشخيص pericoronitis. نظفنا المنطقة بـ chlorhexidine، وعطيته Amoxicillin و Metronidazole، وبعد ما يهدى بنخطط لخلع ضرس العقل.',
+    'مريضة عمرها 50 سنة، اللثة بتنزف لما تفرشي، وفي ريحة تم، وأسنانها صارت تتحرك شوي. في pockets عمقها خمسة لستة mm. التشخيص chronic periodontitis. عملنا scaling and root planing، ونصحتها بالخيط والفرشاة مرتين باليوم، والمتابعة بعد ست أسابيع.',
+    'طفل عمره 7 سنين، وقع وانكسر جزء من سنه الأمامي الدائم، وما في وجع قوي ولا نزيف من العصب. التشخيص enamel-dentin fracture. عملنا composite restoration، ونعمل X-ray متابعة بعد شهر نتأكد إنه العصب سليم.',
+    'مريض عمره 60 سنة، بدو يركب طقم أسنان كامل للفك العلوي بعد ما خلع كل أسنانه من شهرين. اللثة طابت. أخذنا impressions والـ bite registration، والموعد الجاي للـ try-in.',
+    'ست عمرها 35 سنة، حساسية بالأسنان مع البارد من شهرين، خصوصي من تحت. في gum recession بسيط و abrasion عند خط اللثة، غالباً من الفرشاة القاسية. عطيتها desensitizing toothpaste، ونصحتها بفرشاة ناعمة وطريقة تفريش صح.',
+    'مريض عمره 45 سنة، رجع بعد خلع ضرس بثلاث أيام، وجع قوي طالع على الأذن، وريحة كريهة، والمكان فاضي من الـ clot. التشخيص dry socket. نظفنا المكان بـ saline وحطينا dressing فيه medication، وعطيته مسكن، ويرجع بعد يومين.',
+    'طفلة عمرها 5 سنين، فحص دوري. في caries بضرسين لبنيين، والباقي سليم. عملنا fillings، وحطينا fluoride varnish، وحكيت مع الأم عن تخفيف السكاكر وتفريش قبل النوم.',
+    'مريضة عمرها 28 سنة، بدها تقويم لأنه أسنانها الأمامية مزاحمة. عملنا X-rays و cephalometric analysis و impressions. التشخيص Class I malocclusion مع crowding. شرحنالها الخيارات بين fixed braces و clear aligners، والمدة حوالي سنة ونص.'
+  ],
+  pharmacy: [
+    'إجت مريضة على الصيدلية معها وصفة Azithromycin 500 mg. شرحتلها تاخد حبة باليوم لمدة ثلاث أيام. سألتها إذا عندها allergy أو بتاخد أدوية ثانية، وحكتلي إنها بتاخد antacid، فنبهتها تبعد بينهم ساعتين. وحكيتلها إذا صار معها إسهال قوي أو rash ترجع للدكتور.',
+    'إجا مريض عمره 60 سنة، بلش Warfarin جديد. شرحتله ياخده بنفس الوقت كل يوم، ونبهته على علامات النزيف، وإنه ما ياخد Ibuprofen أو Aspirin بدون ما يسأل، وإنه يضل على نفس كمية الخضرة الورقية بأكله، ولازم يعمل INR حسب ما قال الدكتور.',
+    'إجت ست بدها شي للرشح لابنها عمره خمس سنين. سألتها عن وزنه، 18 kg، وإذا عنده حرارة أو ضيق نفس، وقالت لأ. عطيتها Paracetamol syrup وحسبتلها الجرعة حسب الوزن كل ست ساعات، و saline nasal drops، ونصحتها ما تعطيه أدوية سعلة للأطفال تحت ست سنين.',
+    'إجا مريض عمره 55 سنة، عنده diabetes، معه وصفة Insulin glargine جديدة. علمته كيف يستعمل الـ pen، ويغير مكان الإبرة، ويحفظ الإنسولين المسكر بالثلاجة. شرحتله أعراض الـ hypoglycemia، وإنه دايماً يحمل معه إشي حلو.',
+    'إجت ست حامل بالشهر الرابع، بدها إشي للصداع. نصحتها بـ Paracetamol 500 mg عند اللزوم، ونبهتها تبعد عن الـ Ibuprofen خصوصي بآخر الحمل، وإذا الصداع قوي أو معه تشويش بالنظر أو انتفاخ تروح للدكتور فوراً.',
+    'إجا مريض مع وصفة Ciprofloxacin، وسألته شو بياخد ثاني، وحكالي إنه بياخد مكملات كالسيوم وحديد. شرحتله يبعد بين الـ Ciprofloxacin والكالسيوم والحديد ساعتين قبل أو ست ساعات بعد، وإذا صار معه وجع بوتر الكعب يوقف ويراجع.',
+    'إجت مريضة عمرها 70 سنة، بتاخد ثماني أدوية من ثلاث دكاترة مختلفين. عملتلها medication review، ولقيت إنها بتاخد Omeprazole و Esomeprazole مع بعض، فحكيت مع الدكتور، ووقفنا واحد. وعملتلها جدول بالأدوية والأوقات.',
+    'إجا شب بدو مضاد حيوي للحلق بدون وصفة. سألته عن الأعراض، رشح وسعلة وحلق، وما في حرارة عالية. شرحتله إنه غالباً فيروس وما بده antibiotic، وعطيته lozenges و Paracetamol، وقلتله إذا طلع حرارة عالية أو صار في صعوبة بلع يروح للدكتور.',
+    'إجت مريضة بدها تبلش حبوب منع الحمل. سألتها إذا بتدخن، أو عندها migraine with aura، أو ضغط، أو تجلطات قبل. ما عندها إشي. شرحتلها كيف تاخدها كل يوم بنفس الوقت، وشو تعمل إذا نسيت حبة، والـ side effects الشائعة.',
+    'إجا مريض مع وصفة Amoxicillin، وحكالي إنه مرة صار معه rash لما أخذ Penicillin. ما صرفت الوصفة، وحكيت مع الدكتور وشرحتله الـ allergy، وغير الدوا لـ Azithromycin، وسجلت الـ allergy بملف المريض.'
+  ],
+  nursing: [
+    'مريض بالقسم عمره 70 سنة، اليوم الثاني بعد العملية. الـ vital signs stable، الحرارة 37.2، الـ BP 130 على 80، والـ pain score أربعة من عشرة. عطيته Paracetamol 1 g IV حسب الـ order. الجرح نظيف وما في discharge، والـ urine output منيح. شجعته يمشي، والـ IV cannula بدها تغيير بكرة.',
+    'مريضة عمرها 65 سنة، عندها diabetes، السكر الساعة ستة الصبح كان 280. بلغت الدكتور، وعطيتها Insulin حسب الـ sliding scale، ورجعت قست السكر بعد ساعتين وصار 190. سجلت كل إشي، وشفت الأكل اللي أكلته.',
+    'مريض عمره 80 سنة، بالتخت من أسبوع، لاحظت احمرار ما بيروح بالضغط على العصعص. هاي stage 1 pressure injury. صرنا نقلبه كل ساعتين، وحطينا pressure-relieving mattress، و barrier cream، وبلغت الدكتور والـ wound care nurse.',
+    'مريضة بعد cesarean section بيوم. الـ vital signs طبيعية، والـ fundus قاسي عند مستوى السرة، والنزيف طبيعي. الـ catheter انشال وبولت لحالها. ساعدتها بالرضاعة، وعطيتها مسكن حسب الـ order، وشجعتها تمشي.',
+    'مريض عمره 55 سنة، داخل بالـ pneumonia، الـ oxygen saturation نزل لـ 89 على هوا الغرفة. حطيتله oxygen nasal cannula اثنين لتر، وصار 94. رفعت راس التخت، وبلغت الدكتور، وبراقب الـ respiratory rate كل ساعة.',
+    'طفل عمره 6 سنين بقسم الأطفال، حرارته 39. عطيته Paracetamol حسب الوزن حسب الـ order، وكمادات، وشجعته يشرب. بعد ساعة الحرارة صارت 37.9. سجلت الـ intake والـ output، وطمنت أمه.',
+    'مريضة عمرها 75 سنة، بعد hip fracture surgery، صارت مشوشة بالليل وبتشد الـ IV. لاحظت إنها ما نامت منيح والضو قوي. خففنا الضو، وحكينا معها بهدوء، وجبنا بنتها تقعد معها، وبلغت الدكتور عشان يقيّم الـ delirium.',
+    'مريض جديد على القسم، عمره 50 سنة، عملتله admission assessment. الـ vital signs طبيعية، و allergy للـ Penicillin، وحطيتله allergy band. عملت الـ fall risk assessment وطلع medium، فحطيت جرس الاستدعاء جنبه ونبهته ما يقوم لحاله.',
+    'مريضة على chemotherapy، بتشكي من nausea وترجيع مرتين بالليل. عطيتها Ondansetron حسب الـ order، وبعد نص ساعة تحسنت. شجعتها تشرب مي بكميات صغيرة، وسجلت الـ intake والـ output، وراقبت علامات الـ dehydration.',
+    'تسليم شفت لمريض عمره 68 سنة، داخل بـ heart failure. الوزن اليوم نزل كيلو عن مبارح، والـ urine output ألفين cc خلال 24 ساعة بعد الـ Furosemide. الرجلين أقل انتفاخ. الـ potassium الصبح 3.4، وبلغت الدكتور، وكتبله potassium supplement.'
+  ]
 };
 const SPECIALTY_FALLBACK = { other: 'general_family', none: 'general_family' };
+/* More example dictations, varied in length. Merged into EXAMPLES. */
+const EXAMPLES_MORE = {
+  general_family: [
+    'ست كبيرة عمرها 70، إجت تجدد أدوية الضغط والسكر، وكل إشي مضبوط. كتبتلها نفس الأدوية لثلاث شهور.',
+    'شب عمره 30 سنة، إسهال من يومين بعد ما أكل برا، ثلاث أربع مرات باليوم، بدون دم وبدون حرارة. نصحته بـ ORS وأكل خفيف، وإذا ما تحسن خلال ثلاث أيام أو صار في دم يرجع.',
+    'إجتني اليوم مريضة عمرها 47 سنة، حكتلي إنها من فترة بتحس بخدر وتنميل بإيدها اليمين، خصوصي الصبح لما تصحى، وأحياناً بيوقع منها الكاسة. سألتها عن الشغل، وطلعت بتشتغل على الكمبيوتر ثماني ساعات باليوم. فحصتها، والـ Phalen test كان إيجابي، والقوة منيحة. شرحتلها إنه غالباً carpal tunnel، وعطيتها wrist splint تلبسه بالليل، و Voltaren gel، وطلبتلها nerve conduction study، وقلتلها إذا ضعفت الإيد أو زاد التنميل ترجع بسرعة.',
+    'طفل عمره 12 سنة، إجا مع أبوه عشان شهادة لياقة للمدرسة. الفحص كامل طبيعي، والنظر منيح، والتطعيمات كاملة. عطيته الشهادة.',
+    'رجل عمره 63 سنة، بيدخن علبة باليوم من ثلاثين سنة، إجا بسعلة صارله شهرين ما راحت، ومعه ضيق نفس خفيف مع الطلوع. ما في دم بالبلغم، بس نزل كم كيلو من غير ما يقصد. فحصته، وفي wheezes خفيفة. طلبتله chest X-ray و spirometry و CBC، وحكيت معه جد عن التدخين وعرضت عليه برنامج وقف التدخين، وبدي أشوفه مع النتائج خلال أسبوع.',
+    'مريضة عمرها 36 سنة، عندها حساسية موسمية، بدها تجديد للـ Zyrtec. ما في أعراض جديدة. كتبتلها Zyrtec 10 mg بالليل وقت الحاجة.'
+  ],
+  internal: [
+    'مريض عمره 66 سنة، سكري وضغط وكوليسترول، كل الأرقام بالهدف هالمرة: الـ HbA1c 6.8 والضغط 128 على 78 والـ LDL 85. مكمل على نفس العلاج، والمراجعة بعد ثلاث شهور.',
+    'إجتني مريضة عمرها 54 سنة، تعبانة من شهر، وما إلها نفس للأكل، ولاحظت إنه لون عيونها صار أصفر من أسبوع، وبولها غامق. ما بتشرب كحول، وما أخذت أدوية جديدة إلا Panadol. فحصتها، في jaundice واضح وفي tenderness خفيف بالـ right upper quadrant. طلبت liver function و bilirubin و hepatitis serology و abdominal ultrasound مستعجل، وإذا في dilated bile ducts بدنا MRCP. حكيتلها إنه لازم ترجع بكرة مع النتائج.',
+    'مريض عمره 49 سنة، الـ uric acid عالي ووجع حاد بأصبع الرجل الكبير من يومين، أحمر ومنفوخ. التشخيص acute gout. عطيته Colchicine و Naproxen، وبعد ما يهدى بنبلش Allopurinol.',
+    'ست عمرها 59 سنة، الـ DEXA scan طلع فيه T-score سالب 2.8 بالعمود الفقري. التشخيص osteoporosis. بلشت Alendronate 70 mg مرة بالأسبوع على الريق مع كاسة مي كاملة وتضل قاعدة نص ساعة، و Calcium مع Vitamin D يومياً.',
+    'مريض عمره 41 سنة، عطش وكثرة تبويل ونزول وزن خمس كيلو بشهر. السكر العشوائي 320، والـ HbA1c 11. ما في ketones بالبول. التشخيص new onset diabetes. بلشت Glucophage، وحولته على التثقيف الصحي، وبنرجع نشوف إذا بده insulin بعد أسبوعين.',
+    'مريضة عمرها 73 سنة، مراجعة دورية. بتاخد Eliquis للـ atrial fibrillation وما في نزيف. الـ kidney function مستقرة. مكملة على نفس الجرعة.'
+  ],
+  pediatrics: [
+    'طفل عمره 9 شهور، إجا للتطعيم. النمو والتطور طبيعيين، بيقعد لحاله وبيحبي. أخذ التطعيم حسب الجدول.',
+    'طفلة عمرها 4 سنين، أمها لاحظت إنها شاحبة وتعبانة، وأكلها ضعيف ومعتمدة على الحليب كثير، تقريباً لتر باليوم. الـ hemoglobin 8.9 والـ MCV واطي. هاي iron deficiency anemia من كثرة الحليب. عطيتها Iron drops حسب الوزن لمدة ثلاث شهور، ونصحت الأم تقلل الحليب لنص لتر وتزيد اللحمة والخضرة.',
+    'إجاني اليوم طفل عمره سنتين، أهله جابوه لأنه صارله يومين بسعلة زي صوت الكلب، وبالليل صار يطلع صوت لما يتنفس، والحرارة خفيفة. فحصته وهو هادي، كان في stridor بس لما يبكي، والـ oxygen saturation 97 بالمية. التشخيص mild croup. عطيته Dexamethasone 0.15 mg per kg جرعة وحدة، وشرحت للأهل إذا صار في stridor وهو هادي أو صعوبة نفس أو زرقة يرجعوا على الطوارئ فوراً.',
+    'طفل عمره 3 سنين، عنده جرب، حكة بالليل وحبوب بين الأصابع، وأخته نفس الإشي. عطيت كل العيلة Permethrin cream، وشرحت كيف يغسلوا الأواعي والفرشات بمي سخنة.',
+    'بنت عمرها 13 سنة، وجع بطن متكرر من ست شهور، بيجي قبل المدرسة وبالامتحانات، وما في نزول وزن ولا دم ولا صحيان من الوجع بالليل. الفحص طبيعي والـ CBC طبيعي. غالباً functional abdominal pain. طمنت الأهل، وحكينا عن التوتر بالمدرسة، ونصحت بنوم منتظم وأكل صحي.',
+    'رضيع عمره عشر أيام، أصفر من ثلاث أيام، بيرضع منيح وبيبول ست مرات باليوم. الـ bilirubin 14. هاي physiological jaundice. نصحت الأم ترضعه كل ساعتين ثلاثة، ونعيد الـ bilirubin بعد يومين.'
+  ],
+  obgyn: [
+    'حامل بالأسبوع 12، عملنا nuchal translucency scan وطلع طبيعي. مكملة على Folic acid. الموعد الجاي بعد أربع أسابيع.',
+    'إجتني اليوم ست عمرها 27 سنة، متزوجة من سنة ونص وما صار حمل، والدورة عندها منتظمة كل 28 يوم. زوجها ما عمل أي فحص لسا. فحصتها والـ ultrasound طبيعي. طلبتلها day 3 FSH و LH و AMH و TSH و prolactin، و day 21 progesterone نتأكد من الـ ovulation، وطلبت لزوجها semen analysis، وشرحتلهم إنه هاد بداية الفحوصات وما في داعي للقلق هلأ.',
+    'حامل بالأسبوع 20، نزول دم خفيف بدون وجع. الـ ultrasound بيبين placenta previa. نصحتها بالراحة وما تحمل إشي ثقيل، وإذا نزل دم أكثر تروح على المستشفى فوراً، والمتابعة كل أسبوعين.',
+    'ست عمرها 24 سنة، وجع أسفل البطن وحرارة 38.5 وإفرازات بريحة من ثلاث أيام. في cervical motion tenderness. شاكين بـ PID. أخذنا swabs، وبلشت Ceftriaxone 500 mg IM جرعة وحدة و Doxycycline 100 mg مرتين باليوم و Flagyl لمدة أسبوعين.',
+    'حامل بالأسبوع 30، الضغط 135 على 85، والـ urine ما فيه protein، والجنين منيح. بنراقب الضغط كل أسبوع.',
+    'ست عمرها 46 سنة، الـ Pap smear طلع فيه ASC-US، والـ HPV test إيجابي. حولتها على colposcopy، وشرحتلها إنه هاد فحص للتأكد وغالباً الأمور بسيطة.'
+  ],
+  surgery: [
+    'مريض بعد inguinal hernia repair بعشر أيام، الجرح طاب ونظيف. شلنا الغرز، وبيرجع على شغله بعد أسبوعين.',
+    'إجاني اليوم مريض عمره 57 سنة، صارله أسبوعين بيلاحظ دم مع البراز، وتغير بعادة الإخراج، صار عنده إمساك وبعدين إسهال، ونزل حوالي أربع كيلو بشهرين. أبوه كان عنده colon cancer. فحصته، والـ rectal exam ما فيه إشي واضح، والـ hemoglobin 10.5. لازم colonoscopy بأقرب وقت، وحجزتله، وطلبت CEA و CT abdomen، وحكيت معه بهدوء إنه لازم نعرف السبب بسرعة.',
+    'ست عمرها 38 سنة، lipoma تحت الجلد بالكتف، حجمها أربعة سم، طرية وبتتحرك. شلناها تحت local anesthesia، وبعتناها pathology.',
+    'شب عمره 26 سنة، وجع وانتفاخ وإفرازات فوق المؤخرة من أسبوع. التشخيص infected pilonidal sinus. عملنا incision and drainage، وبعد ما يطيب بنخطط لعملية تشيل الـ sinus كامل.',
+    'مريض عمره 70 سنة، وجع بالبطن من فوق طالع على الظهر، مع ترجيع، والـ amylase ثلاث أضعاف الطبيعي، وعنده gallstones. التشخيص acute gallstone pancreatitis. دخلناه، nil by mouth، و IV fluids كثير، ومسكنات، ومراقبة.',
+    'ست عمرها 45 سنة، عقدة بالغدة الدرقية لاحظتها بالمراية. الـ ultrasound فيه nodule حجمه سنتين ونص. طلبت TSH و fine needle aspiration.'
+  ],
+  orthopedics: [
+    'مريض بعد كسر بالكاحل بست أسابيع، الـ X-ray بيبين union منيح. شلنا الـ cast، وبلش physiotherapy.',
+    'إجتني اليوم ست عمرها 62 سنة، وجع بالورك اليمين صارله سنة، وبزيد مع المشي الطويل والدرج، وصارت تعرج، وما بتقدر تلبس الجرابات لحالها. الـ range of motion محدود خصوصي الـ internal rotation. الـ X-ray بيبين advanced hip osteoarthritis مع تضيق كبير بالمفصل. جربت قبل Panadol و physiotherapy وما نفعوا. حكينا عن total hip replacement، وطلبت pre-op labs، وعطيتها عكاز تستعمله بالإيد اليسار لحد العملية.',
+    'طفل عمره 12 سنة، بيلعب كورة، وجع تحت الركبة على الجهتين، وفي bump مؤلم. التشخيص Osgood-Schlatter. نصحته يخفف الرياضة شوي، وثلج، و Ibuprofen عند اللزوم.',
+    'مريض عمره 35 سنة، ضرب كوعه وصار وجع ورا الكوع وانتفاخ زي الطابة. التشخيص olecranon bursitis. ما في علامات infection. عطيته Naproxen و compression، ونبهته إذا احمر أو سخن يرجع.',
+    'ست عمرها 50 سنة، إصبعها بيعلق لما تسكر إيدها وبعدين بيفتح مع طقة. التشخيص trigger finger. عطيناها steroid injection بالعيادة، وإذا رجع بنفكر بعملية صغيرة.',
+    'شب عمره 28 سنة، وجع بالرقبة وتشنج بعد ما نام غلط، وما في وجع نازل على الإيد. نصحته بكمادات سخنة، و Voltaren 50 mg، وتمارين بسيطة للرقبة.'
+  ],
+  cardiology: [
+    'مريض عمره 64 سنة، مراجعة دورية بعد stent من سنة. ما في أعراض، والـ echo طبيعي. وقفنا الـ Plavix ومكمل على Aspirin لحاله مع الباقي.',
+    'إجتني اليوم ست عمرها 52 سنة، بتحكي إنه من أسبوعين بتحس بخفقان سريع بيجي فجأة وبيروح فجأة، بيطول خمس عشر دقيقة، وأحياناً بتحس بدوخة. ما في chest pain ولا إغماء. الـ ECG هلأ طبيعي. طلبتلها Holter monitor لمدة 48 ساعة، و TSH و electrolytes، وعلمتها الـ vagal maneuvers إذا إجت النوبة، وإذا طولت أو صار معها إغماء تروح على الطوارئ.',
+    'مريض عمره 45 سنة، الـ calcium score عالي والـ LDL 160. بلشت Lipitor 40 mg، ونصحته بالرياضة ووقف التدخين.',
+    'ست عمرها 58 سنة، ضيق نفس مع المجهود، والـ echo فيه severe aortic stenosis، والـ valve area 0.8. حولتها على الـ cardiac surgery تقييم لـ valve replacement.',
+    'مريض عمره 77 سنة، عنده atrial fibrillation، بياخد Xarelto 15 mg لأنه الـ kidney function ضعيفة. الـ heart rate مضبوط والـ creatinine مستقر. مكمل.',
+    'شب عمره 33 سنة، ضغطه 150 على 95 بأكثر من قياس، وأبوه وأمه عندهم ضغط. الـ kidney function والـ electrolytes طبيعية. بلشنا Amlodipine 5 mg، ونصحته يخفف الملح والوزن.'
+  ],
+  ent: [
+    'طفل عمره 3 سنين، شمع بالأذن مسدها. نظفناها بالعيادة، والـ tympanic membrane طبيعي.',
+    'إجتني اليوم ست عمرها 50 سنة، حاسة إنه في كتلة بالحلق من ثلاث شهور، بس ما في صعوبة بلع حقيقية ولا نزول وزن، وبتزيد لما تكون متوترة، ومعها حرقة بالمعدة. فحصت الرقبة وما في lymph nodes، وعملت flexible laryngoscopy وطلع في احمرار خلف الحنجرة بس، زي laryngopharyngeal reflux. عطيتها Nexium 40 mg مرة باليوم لمدة شهرين، ونصائح للأكل، والمتابعة بعد شهرين.',
+    'مريض عمره 30 سنة، رعاف من المنخار اليمين، بيصير كثير بالشتا. لقينا blood vessel ظاهر بالـ Little area، وعملنا silver nitrate cautery.',
+    'طفلة عمرها 6 سنين، التهاب لوز سبع مرات بالسنة الأخيرة، وغابت كثير عن المدرسة. حكينا مع الأهل عن tonsillectomy وطلبنا الفحوصات قبل العملية.',
+    'مريض عمره 42 سنة، طنين بالأذن اليسار ونقص بالسمع بجهة وحدة من شهرين. الـ audiogram فيه sensorineural hearing loss بجهة وحدة. طلبت MRI نستبعد acoustic neuroma.',
+    'ست عمرها 33 سنة، فقدت السمع فجأة بالأذن اليمين لما صحيت الصبح. التشخيص sudden sensorineural hearing loss. بلشت Prednisolone فوراً، وعملنا audiogram، وهاي حالة طارئة لازم نتابعها خلال أيام.'
+  ],
+  dermatology: [
+    'شب عمره 17 سنة، ثآليل على إيده من شهرين. عملنا cryotherapy، ويرجع بعد ثلاث أسابيع.',
+    'إجتني اليوم ست عمرها 33 سنة، بقع بنية على الخدين والجبهة صارت أوضح بعد الحمل وبالصيف، ومزعوجة منها كثير. الـ Wood lamp بيبين إنها epidermal melasma. شرحتلها إنه أهم إشي الـ sunscreen كل يوم ورجعته كل ساعتين إذا كانت برا، وعطيتها cream فيه hydroquinone بالليل لمدة شهرين، وقلتلها النتيجة بطيئة وممكن ترجع إذا ما التزمت بالشمس.',
+    'مريض عمره 55 سنة، احمرار بالوجه وبالأنف مع حبوب صغيرة، بيزيد مع الأكل الحار والشمس. التشخيص rosacea. عطيته Metronidazole gel مرتين باليوم، ونصحته يتجنب الأشياء اللي بتهيجها.',
+    'طفل عمره 8 سنين، بقعة دائرية فيها قشور ووقع شعر بالراس، وفي قطة بالبيت. التشخيص tinea capitis. بلشت Griseofulvin حسب الوزن لمدة ست أسابيع، وشامبو antifungal.',
+    'ست عمرها 40 سنة، بقع بيضا بالإيدين وحوالين التم بتكبر من سنة. التشخيص vitiligo. عطيتها Tacrolimus ointment، وحكينا عن phototherapy إذا ما تحسنت.',
+    'مريض عمره 60 سنة، جلد ناشف وحكة بالرجلين بالشتا. التشخيص xerosis. نصحته بمرطب كثيف بعد الحمام ومي مش سخنة كثير.'
+  ],
+  ophthalmology: [
+    'مريض بعد cataract surgery بأسبوع، النظر صار ستة على تسعة، والعين هادية. مكمل على القطرات حسب الجدول.',
+    'إجاني اليوم رجل عمره 66 سنة، حكالي إنه صار يشوف الخطوط المستقيمة معوجة بالعين اليسار، وفي بقعة بنص النظر، من أسبوعين تقريباً. الـ visual acuity ستة على أربعة وعشرين باليسار. بالـ fundoscopy والـ OCT لقينا wet age-related macular degeneration مع سوائل تحت الشبكية. شرحتله إنه بده anti-VEGF injections بالعين، أول وحدة الأسبوع الجاي، وعطيته Amsler grid يفحص فيه عيونه بالبيت.',
+    'طفلة عمرها 4 سنين، عينها اليمين بتروح لجوا أحياناً. التشخيص esotropia. عملنا refraction وطلع hyperopia، ووصفنا نظارات، وبنتابع إذا بدها patching.',
+    'ست عمرها 30 سنة، عيون حمرا وحكة ودموع بالربيع. التشخيص allergic conjunctivitis. عطيتها Olopatadine eye drops مرتين باليوم.',
+    'مريض عمره 45 سنة، ضرب طابة بعينه، في hyphema بسيط. الـ IOP طبيعي. نصحته يرفع راسه وهو نايم، وما يعمل مجهود، و steroid drops، والمتابعة بكرة.',
+    'مريض عمره 58 سنة، عنده diabetes، فحص سنوي، والشبكية طبيعية. المراجعة بعد سنة.'
+  ],
+  neurology: [
+    'مريض عمره 35 سنة، عنده epilepsy، ما إجته نوبات من سنة على Lamotrigine. مكمل على نفس الجرعة.',
+    'إجتني اليوم ست عمرها 58 سنة، بتشكي من وجع حاد زي الكهربا بالوجه من الجهة اليمين، بيجي ثواني وبيتكرر كثير، وبيطلع لما تفرشي أسنانها أو تحكي أو حتى لما يهب هوا على وجهها. الفحص العصبي طبيعي وما في نقص بالإحساس. التشخيص trigeminal neuralgia. بلشت Carbamazepine 100 mg مرتين باليوم ونزيدها شوي شوي، وطلبت MRI نستبعد أي سبب ثاني، وطلبت CBC و sodium بعد أسبوعين لأنه الدوا ممكن يأثر عليهم.',
+    'مريض عمره 70 سنة، ضعف بالإيد اليسار راح خلال عشرين دقيقة. التشخيص TIA. بلشت Aspirin و Lipitor، وطلبت carotid Doppler و echo و MRI بأسرع وقت.',
+    'شب عمره 23 سنة، صداع خفيف بعد ما انضرب براسه بالملعب امبارح، وما فقد الوعي، والفحص العصبي طبيعي. التشخيص mild concussion. نصحته بالراحة وما يرجع يلعب لحد ما تروح الأعراض.',
+    'ست عمرها 45 سنة، رجليها بتوجعها وبتحس إنها لازم تحركهم بالليل وهي نايمة. التشخيص restless legs syndrome. طلبت ferritin، وإذا واطي بنعطيها حديد.',
+    'مريض عمره 62 سنة، رجفة بالإيدين لما يمسك كاسة أو يكتب، وبتخف إذا شرب قهوة أقل، وأبوه كان عنده نفس الإشي. التشخيص essential tremor. بلشت Propranolol 20 mg مرتين باليوم.'
+  ],
+  psychiatry: [
+    'مريضة عمرها 33 سنة، مراجعة على Cipralex. المزاج منيح، والنوم منيح. مكملة على نفس الجرعة.',
+    'إجاني اليوم شب عمره 26 سنة، بيحكي إنه من وقت ما صار معه حادث سير قبل أربع شهور، بيحلم فيه كل يوم تقريباً، وبيصحى خايف، وصار يتجنب يسوق أو حتى يركب سيارة، وبيعصب بسرعة، وبيفز من أي صوت. ما في أفكار يأذي حاله. التشخيص PTSD. حولته على trauma-focused CBT، وبلشت Sertraline 50 mg، وحكيت معه إنه هاد إشي بيصير مع ناس كثير وبيتعالج.',
+    'ست عمرها 50 سنة، وفاة زوجها من شهرين، حزينة وبتبكي بس لسا بتشتغل وبتهتم بحالها وبأولادها. هاد grief طبيعي. حكينا مطولاً، وحكيتلها عن مجموعات الدعم، والمتابعة بعد شهر.',
+    'شب عمره 31 سنة، بيشرب كحول كثير كل يوم من سنة، وبدو يوقف. حكينا عن الـ withdrawal ومخاطره، وحولته على برنامج علاج إدمان، وطلبت liver function.',
+    'طالبة عمرها 19 سنة، قلق كبير قبل الامتحانات، بيجيها خفقان وما بتنام، بس بالأيام العادية منيحة. علمتها تمارين تنفس وتنظيم وقت، وحولتها على الإرشاد بالجامعة.',
+    'مريض عمره 45 سنة، على Lithium من خمس سنين، مستقر. الـ lithium level بالمستوى المطلوب، والـ kidney والـ thyroid طبيعيين. مكمل.'
+  ],
+  emergency: [
+    'طفل عمره 5 سنين، جرح بالجبهة طوله سنتين بعد ما وقع. نظفناه وسكرناه بـ skin glue.',
+    'إجانا اليوم على الطوارئ رجل عمره 48 سنة، وجع قوي بالجنب اليسار بيروح وبيجي وبينزل على الـ groin، ما خلاه يقعد ثابت، ومعه ترجيع. الـ urine فيه دم. عملنا CT KUB وطلع حصوة خمسة mm بالـ ureter اليسار. عطيناه Diclofenac injection و IV fluids، وخف الوجع كثير. نزلناه على البيت مع Tamsulosin، ومسكن، وشرب مي كثير، وإذا صار حرارة أو ما نزلت الحصوة خلال أسبوعين يرجع.',
+    'ست عمرها 60 سنة، ضيق نفس ووجع صدر بعد سفر طويل، ورجلها اليمين منفوخة. النبض 112 والـ oxygen saturation 91. شاكين بـ pulmonary embolism. بلشنا Heparin وطلبنا CT pulmonary angiography.',
+    'شب عمره 18 سنة، حرق من مي سخنة على إيده، احمرار وفقاعات بمساحة صغيرة. هاي superficial partial thickness burn. بردناها بمي، وحطينا Silver sulfadiazine cream وغيار.',
+    'مريض عمره 75 سنة، وقع بالبيت، ووجع بالورك اليمين، والرجل قصيرة ومايلة لبرا. الـ X-ray فيه neck of femur fracture. عطيناه مسكن، وحولناه على العظام للعملية.',
+    'صبية عمرها 22 سنة، دوخة وإغماء لثواني بعد ما وقفت فترة طويلة بالحر. الـ ECG والسكر طبيعيين. التشخيص vasovagal syncope. نصحتها بسوائل وتقعد إذا حست بالدوخة.'
+  ],
+  dentistry: [
+    'طفل عمره 9 سنين، حطينا fissure sealants على الأضراس الدائمة الأولى.',
+    'إجتني اليوم مريضة عمرها 43 سنة، بتحكي إنه فكها بيطقطق لما تفتح تمها، ووجع قدام الأذن، وصداع الصبح، وزوجها بقولها إنها بتصك على أسنانها بالليل. فحصتها، العضلات حوالين الفك مشدودة ومؤلمة، والأسنان فيها wear واضح. التشخيص TMJ disorder مع bruxism. عملنالها night guard، ونصحتها بأكل طري وكمادات دافية، وعطيتها Ibuprofen لكم يوم، وحكيت معها عن التوتر.',
+    'مريض عمره 55 سنة، حطينا implant بمكان الضرس المخلوع من ثلاث شهور، وصار جاهز. أخذنا impression للـ crown.',
+    'شب عمره 25 سنة، تبييض أسنان بالعيادة. شرحتله إنه ممكن يصير في حساسية كم يوم، ويبعد عن القهوة والشاي يومين.',
+    'ست عمرها 38 سنة، crown انكسر على ضرس معالج عصب. عملنا crown جديد مؤقت، والدائم بعد أسبوعين.',
+    'طفلة عمرها 4 سنين، خراج باللثة فوق سن لبني معطوب. خلعنا السن، وعطيناها Amoxicillin حسب الوزن ومسكن.'
+  ],
+  pharmacy: [
+    'إجا مريض بدو يجدد Glucophage، الوصفة سارية. صرفتله وذكرته ياخدها مع الأكل.',
+    'إجتني اليوم ست عمرها 65 سنة، معها وصفة جديدة من دكتور القلب فيها Eliquis، وهي أصلاً بتاخد Aspirin من دكتور ثاني. سألتها إذا دكتور القلب بيعرف عن الـ Aspirin، وقالت ما بتعرف. ما صرفت الوصفة قبل ما حكيت مع الدكتور، وطلع إنه لازم توقف الـ Aspirin. شرحتلها هالشي، وكتبتلها على العلبة، ونبهتها على علامات النزيف، وما تاخد أي مسكن غير Panadol بدون ما تسأل.',
+    'إجت أم بدها إشي لإسهال ابنها عمره سنتين. سألت عن الحرارة والدم والبول، كله تمام. عطيتها ORS وشرحتلها كيف تحضره، ونبهتها ما تعطيه أدوية وقف إسهال، وإذا قل البول أو صار نعسان تروح فوراً للدكتور.',
+    'مريض عنده ربو، معه وصفة Ventolin inhaler. لاحظت إنه بيستعمله غلط، فعلمته الطريقة الصح مع spacer.',
+    'ست بتاخد Coumadin، بدها مسكن لوجع ضرسها. نصحتها بـ Panadol بس، ونبهتها تبعد عن Voltaren و Ibuprofen لأنهم بيزيدوا خطر النزيف.',
+    'إجا شب بدو إشي للحموضة. سألته عن الأعراض، حرقة بعد الأكل بدون علامات خطر. عطيته antacid، ونصحته بنصائح للأكل، وإذا ضلت أكثر من أسبوعين يراجع الدكتور.'
+  ],
+  nursing: [
+    'مريض عمره 60 سنة، الساعة اثنين الصبح، نايم ومرتاح. الـ vital signs stable، والـ IV fluids ماشية حسب الـ order.',
+    'تسليم شفت لمريضة عمرها 72 سنة، داخلة امبارح بـ urosepsis. الحرارة نزلت من 39 لـ 37.6 من الصبح، والضغط صار 115 على 70 بعد السوائل، والـ urine output صار 50 cc بالساعة. ماخدة Ceftriaxone الجرعة الثانية الساعة عشرة. لسا مشوشة شوي بس أحسن من امبارح، وعاملين لها fall precautions، وبنتها قاعدة معها. الـ blood culture لسا ما طلعت نتيجته.',
+    'مريض بعد عملية بالبطن، الـ drain طلع منه 50 cc سوائل لونها serous بالشفت كامل. سجلت الكمية، والجرح نظيف.',
+    'طفلة عمرها 8 سنين، عملتلها cannula بعد محاولتين، وعطيتها الـ antibiotic حسب الوقت. الأم قاعدة معها.',
+    'مريض عمره 66 سنة، سكري، عملتله foot care وفحصت رجليه، ما في جروح. علمته كيف يفحص رجليه كل يوم.',
+    'مريضة بعد الولادة الطبيعية بساعتين، النزيف طبيعي، والـ fundus قاسي، والـ vital signs طبيعية. البيبي بيرضع.'
+  ]
+};
+Object.keys(EXAMPLES_MORE).forEach(function (k) { EXAMPLES[k] = EXAMPLES[k].concat(EXAMPLES_MORE[k]); });
 
 /* ===== Text in both languages ===== */
 const T = {
@@ -447,7 +761,9 @@ const T = {
     help3: 'التشخيص أو تقييمك.',
     help4: 'شو عملت: العلاج بالجرعة والمدة، والنصائح، والمتابعة.',
     exampleTitle: 'مثال',
-    exampleNote: 'هذا المثال للتوضيح فقط. الأفضل أن تسجّل حالة مرّت عليك بكلامك، وإذا رغبت بقراءة هذا المثال، يرجى قراءته بلهجتك العامية وليس بالفصحى.',
+    exampleNote: 'هذا المثال للتوضيح فقط. الأفضل أن تسجّل حالة مرّت عليك بكلامك.',
+    exNext: 'مثال ثاني',
+    exOf: 'من',
     freeWarn: 'مهم: ما تذكر اسم المريض أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
     recordCase: 'سجّل الحالة',
     finish: 'خلصت',
@@ -524,7 +840,9 @@ const T = {
     help3: 'The diagnosis or your assessment.',
     help4: 'What you did: treatment with dose and duration, advice and follow-up.',
     exampleTitle: 'Example',
-    exampleNote: 'This example is for guidance only. It is best to record a case you have seen in your own words. If you would like to read this example, please read it in your everyday spoken dialect, not in Modern Standard Arabic.',
+    exampleNote: 'This example is for guidance only. It is best to record a case you have seen in your own words.',
+    exNext: 'Another example',
+    exOf: 'of',
     freeWarn: 'Important: do not mention the patient\'s name or anything that identifies them. If needed, change the age or small details.',
     recordCase: 'Record the case',
     finish: 'I\'m done',
@@ -796,11 +1114,34 @@ function exampleKey() {
   return EXAMPLES[specialty] ? specialty : (SPECIALTY_FALLBACK[specialty] || 'general_family');
 }
 
-function renderHelp() {
-  const opt = $('specialty').querySelector('option[value="' + exampleKey() + '"]');
-  $('helpTitle').textContent = t('helpTitleFor') + (opt ? opt.textContent : '');
-  $('exampleText').textContent = EXAMPLES[exampleKey()];
+// Each visitor gets the examples of their specialty in their own random order,
+// so two people rarely start from the same case.
+const exOrder = {}, exPos = {};
+function shuffled(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
+function currentExample() {
+  const key = exampleKey();
+  if (!exOrder[key]) { exOrder[key] = shuffled(EXAMPLES[key].length); exPos[key] = 0; }
+  return { key: key, idx: exOrder[key][exPos[key]], pos: exPos[key], total: EXAMPLES[key].length };
+}
+
+function renderHelp() {
+  const ex = currentExample();
+  const opt = $('specialty').querySelector('option[value="' + ex.key + '"]');
+  $('helpTitle').textContent = t('helpTitleFor') + (opt ? opt.textContent : '');
+  $('exampleText').textContent = EXAMPLES[ex.key][ex.idx];
+  $('exCount').textContent = (ex.pos + 1) + ' ' + t('exOf') + ' ' + ex.total;
+}
+
+$('exNext').onclick = () => {
+  const key = exampleKey();
+  exPos[key] = (exPos[key] + 1) % EXAMPLES[key].length;
+  helpViewed = true;
+  renderHelp();
+};
 
 $('helpBtn').onclick = () => {
   const panel = $('helpPanel');
@@ -816,7 +1157,7 @@ $('fSave').onclick = async () => {
     await ensureParticipant();
     await uploadRecording(freeRec.st, Object.assign({}, participantInfo, {
       mode: 'free',
-      scenario_id: helpViewed ? 'EX-' + exampleKey() : ''
+      scenario_id: helpViewed ? 'EX-' + exampleKey() + '-' + (currentExample().idx + 1) : ''
     }));
     freeSaved++;
     $('freeCount').textContent = t('savedCases') + freeSaved;
