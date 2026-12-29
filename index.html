@@ -115,6 +115,11 @@
   .mode strong { font-size: 16px; }
   .mode span { color: var(--muted); font-size: 14px; line-height: 1.55; }
 
+  .backlink { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0;
+              margin-bottom: 12px; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .backlink:hover { color: var(--brand); }
+  .backlink:disabled { opacity: .4; cursor: not-allowed; }
+  html[dir="ltr"] .backarrow { transform: scaleX(-1); }
   .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .rec-head strong { font-size: 16px; }
   .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -223,6 +228,7 @@
 
   <!-- 2. Participant info -->
   <section class="card hidden" id="sInfo">
+    <button class="backlink" id="backWelcome" type="button"><svg class="backarrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span data-t="back"></span></button>
     <h1 data-t="infoTitle"></h1>
     <p class="muted" data-t="infoIntro"></p>
     <div class="grid2">
@@ -303,7 +309,6 @@
     </select></div>
     </div>
     <div class="row">
-      <button class="btn ghost" id="backWelcome" data-t="back"></button>
       <button class="btn" id="toRecord" data-t="start"></button>
     </div>
     <div class="status" id="infoStatus"></div>
@@ -311,6 +316,7 @@
 
   <!-- 3. Record a case -->
   <section class="card hidden" id="sFree">
+    <button class="backlink" id="backInfo" type="button"><svg class="backarrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span data-t="back"></span></button>
     <div class="rec-head">
       <strong data-t="freeTitle"></strong>
       <span class="count hidden" id="freeCount"></span>
@@ -345,7 +351,6 @@
     </div>
     <audio id="fPlayer" controls class="hidden"></audio>
     <div class="row">
-      <button class="btn ghost" id="fFinish" data-t="finish"></button>
       <button class="btn ghost hidden" id="fRedo" data-t="redo"></button>
       <button class="btn hidden" id="fSave" data-t="saveCase"></button>
     </div>
@@ -457,7 +462,7 @@ const T = {
     freeWarn: 'مهم: ما تذكر اسم المريض أو رقم ملفه أو أي تفصيل بيعرّف عليه. إذا لازم، غيّر العمر أو تفاصيل صغيرة.',
     recordCase: 'سجّل الحالة',
     finish: 'خلصت',
-    saveCase: 'احفظ الحالة',
+    saveCase: 'احفظ وأرسل',
     savedCases: 'حالات محفوظة: ',
     loading: 'لحظة...',
     saving: 'عم بنحفظ التسجيل...',
@@ -537,7 +542,7 @@ const T = {
     freeWarn: 'Important: do not mention the patient\'s name, file number or anything that identifies them. If needed, change the age or small details.',
     recordCase: 'Record the case',
     finish: 'I\'m done',
-    saveCase: 'Save the case',
+    saveCase: 'Save and send',
     savedCases: 'Saved cases: ',
     loading: 'One moment...',
     saving: 'Saving the recording...',
@@ -569,6 +574,8 @@ let savedCount = 0;
 let freeSaved = 0;
 let specialty = '';
 let participantInfo = {};
+let pendingInfo = null;
+let registeredKey = '';
 let helpViewed = false;
 
 const $ = (id) => document.getElementById(id);
@@ -735,7 +742,7 @@ function makeRecorder(p) {
     el('Save').disabled = on; el('Redo').disabled = on; $(p.lockBtn).disabled = on;
   }
 
-  return { st, reset, busy };
+  return { st, reset, busy, stop };
 }
 
 function fmt(sec) {
@@ -743,7 +750,7 @@ function fmt(sec) {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 
-const freeRec = makeRecorder({ prefix: 'f', maxSec: FREE_MAX_SECONDS, lockBtn: 'fFinish' });
+const freeRec = makeRecorder({ prefix: 'f', maxSec: FREE_MAX_SECONDS, lockBtn: 'backInfo' });
 
 /* ===== Step 1: consent ===== */
 $('consent').onchange = () => { $('toInfo').disabled = !$('consent').checked; };
@@ -768,20 +775,22 @@ $('toRecord').onclick = async () => {
     age_group: info.age_group, region: info.region, dialect: info.dialect
   };
 
-  $('toRecord').disabled = true;
-  setStatus($('infoStatus'), t('loading'));
-  try {
-    const p = await apiPost(Object.assign({ action: 'participant', consent: true, ui_language: lang }, info));
-    if (!p.ok) throw new Error(p.error);
-    participantId = p.participant_id;
-    setStatus($('infoStatus'), '');
-    openRecorder();
-  } catch (e) {
-    setStatus($('infoStatus'), t('netError'), 'err');
-  } finally {
-    $('toRecord').disabled = false;
-  }
+  pendingInfo = info;
+  setStatus($('infoStatus'), '');
+  openRecorder();
 };
+
+// The participant is registered when the first recording is saved, so going back
+// to edit the answers before that creates no extra rows. If the answers change
+// after a recording was saved, the next recording registers a new participant row.
+async function ensureParticipant() {
+  const key = JSON.stringify(pendingInfo);
+  if (participantId && key === registeredKey) return;
+  const p = await apiPost(Object.assign({ action: 'participant', consent: true, ui_language: lang }, pendingInfo));
+  if (!p.ok) throw new Error(p.error);
+  participantId = p.participant_id;
+  registeredKey = key;
+}
 
 /* ===== Step 3: record a case ===== */
 function openRecorder() {
@@ -814,6 +823,7 @@ $('fSave').onclick = async () => {
   freeRec.busy(true);
   setStatus($('fStatus'), t('saving'));
   try {
+    await ensureParticipant();
     await uploadRecording(freeRec.st, Object.assign({}, participantInfo, {
       mode: 'free',
       scenario_id: helpViewed ? 'EX-' + exampleKey() : ''
@@ -822,7 +832,7 @@ $('fSave').onclick = async () => {
     $('freeCount').textContent = t('savedCases') + freeSaved;
     $('freeCount').classList.remove('hidden');
     freeRec.reset();
-    setStatus($('fStatus'), t('saved'), 'ok');
+    finish();
   } catch (e) {
     setStatus($('fStatus'), t('netError'), 'err');
   } finally {
@@ -830,7 +840,7 @@ $('fSave').onclick = async () => {
   }
 };
 
-$('fFinish').onclick = finish;
+$('backInfo').onclick = () => { freeRec.stop(); freeRec.reset(); show('sInfo'); };
 
 /* ===== Step 4: thanks and comments ===== */
 function finish() {
